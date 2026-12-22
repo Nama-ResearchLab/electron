@@ -25,6 +25,10 @@
   <img src="https://img.shields.io/badge/license-apache--2.0-293FCE?style=flat-square&labelColor=211F1E" alt="Apache-2.0" />
 </p>
 
+<p align="center">
+  <a href="https://nama-researchlab.github.io/electron/"><strong>read more on the electron site &rarr; nama-researchlab.github.io/electron</strong></a>
+</p>
+
 <br />
 
 ## what is the limit?
@@ -37,11 +41,30 @@ Well, the limit is what you make it.
 
 Introducing **electron**, a pure Rust inference engine built in Africa by [Nama Research Lab](https://github.com/Nama-ResearchLab) that runs language models on ordinary CPUs. No cloud, no Python, no PyTorch, and no C++ runtime trailing behind it. Just two dependencies, a model file you bring yourself, and a machine you already own.
 
-| checked decode | faults healed | kv cache | dependencies |
-| :---: | :---: | :---: | :---: |
-| **41.52 tok/s** | **100 of 100** | **3.6x smaller** | **2** |
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="center">checked decode</th>
+      <th align="center">faults healed</th>
+      <th align="center">kv cache</th>
+      <th align="center">dependencies</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><strong>41.52 tok/s</strong></td>
+      <td align="center"><strong>100 of 100</strong></td>
+      <td align="center"><strong>3.6x smaller</strong></td>
+      <td align="center"><strong>2</strong></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
-<sub>Gemma-3 270M Q8_0 on an Intel Core i5-8365U. Full measurements below.</sub>
+<p align="center">
+  <sub>Gemma-3 270M Q8_0 on an Intel Core i5-8365U. Full measurements below.</sub>
+</p>
 
 ---
 
@@ -71,7 +94,9 @@ It is a small engine, written in Rust, depending only on `memmap2` and `serde_js
   <img src="assets/chart_memory_footprint.png" alt="memory and disk footprint savings on gemma-3 270m" width="760" />
 </p>
 
-<sub>Compressing KV cache to 8-bit cuts attention memory 3.6x (`9,216 KB` down to `2,592 KB`), while uniform block-32 `.elp4` weights shrink Gemma-3 270M to `211.5 MB`.</sub>
+<p align="center">
+  <sub>Compressing KV cache to 8-bit cuts attention memory 3.6x (<code>9,216 KB</code> down to <code>2,592 KB</code>), while uniform block-32 <code>.elp4</code> weights shrink Gemma-3 270M to <code>211.5 MB</code>.</sub>
+</p>
 
 ---
 
@@ -95,16 +120,50 @@ These numbers come from a machine nobody would brag about, which is exactly why 
   <img src="assets/chart_decode_parity.png" alt="gemma-3 270m decode speed with live ABFT" width="760" />
 </p>
 
-<sub>With live `ABFT` fault checking turned on, **electron** holds `87.2%` of C++ `llama.cpp Q8_0` decode speed (`41.52` vs `47.64 tok/s`) on the same machine.</sub>
+<p align="center">
+  <sub>With live <code>ABFT</code> fault checking turned on, <strong>electron</strong> holds <code>87.2%</code> of C++ <code>llama.cpp Q8_0</code> decode speed (<code>41.52</code> vs <code>47.64 tok/s</code>) on the same machine.</sub>
+</p>
 
 ### gemma-3 270m, `Q8_0`, four threads, 64 decode tokens across five trials
 
-| run | decode | p50 | cosine vs fp32 |
-| :--- | :---: | :---: | :---: |
-| raw, `fp32` kv | `39.97 +- 8.23 tok/s` | `44.58 tok/s` | `0.99919` |
-| fused `ABFT`, `fp32` kv | `41.52 +- 3.82 tok/s` | `42.37 tok/s` | `0.99919` |
-| fused `ABFT`, `q8` kv | `35.50 +- 2.54 tok/s` | `35.03 tok/s` | `0.99691` |
-| `.elp4` `P4_3`, `ABFT`, `q8` kv | `18.24 +- 0.99 tok/s` | `18.65 tok/s` | `0.94048` |
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="left">run</th>
+      <th align="center">decode</th>
+      <th align="center">p50</th>
+      <th align="center">cosine vs fp32</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left">raw, <code>fp32</code> kv</td>
+      <td align="center"><code>39.97 +- 8.23 tok/s</code></td>
+      <td align="center"><code>44.58 tok/s</code></td>
+      <td align="center"><code>0.99919</code></td>
+    </tr>
+    <tr>
+      <td align="left">fused <code>ABFT</code>, <code>fp32</code> kv</td>
+      <td align="center"><code>41.52 +- 3.82 tok/s</code></td>
+      <td align="center"><code>42.37 tok/s</code></td>
+      <td align="center"><code>0.99919</code></td>
+    </tr>
+    <tr>
+      <td align="left">fused <code>ABFT</code>, <code>q8</code> kv</td>
+      <td align="center"><code>35.50 +- 2.54 tok/s</code></td>
+      <td align="center"><code>35.03 tok/s</code></td>
+      <td align="center"><code>0.99691</code></td>
+    </tr>
+    <tr>
+      <td align="left"><code>.elp4</code> <code>P4_3</code>, <code>ABFT</code>, <code>q8</code> kv</td>
+      <td align="center"><code>18.24 +- 0.99 tok/s</code></td>
+      <td align="center"><code>18.65 tok/s</code></td>
+      <td align="center"><code>0.94048</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 With fault checking on, **electron** held `87.2%` of C++ `llama.cpp` `Q8_0` speed on the same machine (`47.64 +- 2.61 tok/s`, `build 12651`, `-t 4 -p 16 -n 64 -r 5`). The `.elp4` build of the same model also came in smaller: `211.5 MB` against `241.4 MB` for `Q4_K_M`.
 
@@ -112,20 +171,83 @@ With fault checking on, **electron** held `87.2%` of C++ `llama.cpp` `Q8_0` spee
   <img src="assets/chart_suite_throughput.png" alt="standardized prefill and decode across 3 model families" width="760" />
 </p>
 
-<sub>Standardized `PP512` prefill and `TG128` decode throughput across Gemma-3 (`270M`, `1B`), Qwen2.5 (`0.5B`, `1.5B`), and BitNet `2B` ternary models.</sub>
+<p align="center">
+  <sub>Standardized <code>PP512</code> prefill and <code>TG128</code> decode throughput across Gemma-3 (<code>270M</code>, <code>1B</code>), Qwen2.5 (<code>0.5B</code>, <code>1.5B</code>), and BitNet <code>2B</code> ternary models.</sub>
+</p>
 
 ### standardized bench (`PP512` prefill, `TG128` decode, `ctx=512`, `q8` kv, `WikiText-2 PPL`)
 
-| model | size | `pp512` | `tg128` | `ppl` |
-| :--- | :---: | :---: | :---: | :---: |
-| gemma-3 270m `Q8_0` | `278.0 MB` | `61.13 tok/s` | `29.37 tok/s` | `50.84` |
-| gemma-3 270m `Q4_K_M` | `241.4 MB` | `26.60 tok/s` | `16.81 tok/s` | `51.25` |
-| gemma-3 270m `P4_3` `.elp4` | `211.5 MB` | `34.30 tok/s` | `15.52 tok/s` | `-` |
-| qwen2.5 0.5b `Q8_0` | `644.4 MB` | `27.26 tok/s` | `16.65 tok/s` | `14.58` |
-| gemma-3 1b `Q8_0` | `1,019.8 MB` | `23.52 tok/s` | `9.98 tok/s` | `28.45` |
-| gemma-3 1b `Q4_K_M` | `768.7 MB` | `10.24 tok/s` | `6.01 tok/s` | `27.98` |
-| qwen2.5 1.5b `Q8_0` | `1,806.8 MB` | `14.66 tok/s` | `7.09 tok/s` | `-` |
-| bitnet 2b `I2_S` | `1,132.8 MB` | `20.92 tok/s` | `11.55 tok/s` | `12.89` |
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="left">model</th>
+      <th align="center">size</th>
+      <th align="center"><code>pp512</code></th>
+      <th align="center"><code>tg128</code></th>
+      <th align="center"><code>ppl</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left">gemma-3 270m <code>Q8_0</code></td>
+      <td align="center"><code>278.0 MB</code></td>
+      <td align="center"><code>61.13 tok/s</code></td>
+      <td align="center"><code>29.37 tok/s</code></td>
+      <td align="center"><code>50.84</code></td>
+    </tr>
+    <tr>
+      <td align="left">gemma-3 270m <code>Q4_K_M</code></td>
+      <td align="center"><code>241.4 MB</code></td>
+      <td align="center"><code>26.60 tok/s</code></td>
+      <td align="center"><code>16.81 tok/s</code></td>
+      <td align="center"><code>51.25</code></td>
+    </tr>
+    <tr>
+      <td align="left">gemma-3 270m <code>P4_3</code> <code>.elp4</code></td>
+      <td align="center"><code>211.5 MB</code></td>
+      <td align="center"><code>34.30 tok/s</code></td>
+      <td align="center"><code>15.52 tok/s</code></td>
+      <td align="center">-</td>
+    </tr>
+    <tr>
+      <td align="left">qwen2.5 0.5b <code>Q8_0</code></td>
+      <td align="center"><code>644.4 MB</code></td>
+      <td align="center"><code>27.26 tok/s</code></td>
+      <td align="center"><code>16.65 tok/s</code></td>
+      <td align="center"><code>14.58</code></td>
+    </tr>
+    <tr>
+      <td align="left">gemma-3 1b <code>Q8_0</code></td>
+      <td align="center"><code>1,019.8 MB</code></td>
+      <td align="center"><code>23.52 tok/s</code></td>
+      <td align="center"><code>9.98 tok/s</code></td>
+      <td align="center"><code>28.45</code></td>
+    </tr>
+    <tr>
+      <td align="left">gemma-3 1b <code>Q4_K_M</code></td>
+      <td align="center"><code>768.7 MB</code></td>
+      <td align="center"><code>10.24 tok/s</code></td>
+      <td align="center"><code>6.01 tok/s</code></td>
+      <td align="center"><code>27.98</code></td>
+    </tr>
+    <tr>
+      <td align="left">qwen2.5 1.5b <code>Q8_0</code></td>
+      <td align="center"><code>1,806.8 MB</code></td>
+      <td align="center"><code>14.66 tok/s</code></td>
+      <td align="center"><code>7.09 tok/s</code></td>
+      <td align="center">-</td>
+    </tr>
+    <tr>
+      <td align="left">bitnet 2b <code>I2_S</code></td>
+      <td align="center"><code>1,132.8 MB</code></td>
+      <td align="center"><code>20.92 tok/s</code></td>
+      <td align="center"><code>11.55 tok/s</code></td>
+      <td align="center"><code>12.89</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Two tables, because they answer two questions. The first is decode speed while the engine checks itself. The second is the standard ruler, so you can measure us against anyone.
 
@@ -143,11 +265,30 @@ Three families, one engine, and no weights bundled in the repository. You bring 
 
 ## three binaries, one engine
 
-| binary | what it is for |
-| :--- | :--- |
-| `electron` | generate text in the terminal, and run the fault-healing audit |
-| `electron-serve` | serve the model locally behind an OpenAI-compatible API |
-| `electron-bench` | run the standardized prefill, decode, and perplexity bench |
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="left">binary</th>
+      <th align="left">what it is for</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left"><code>electron</code></td>
+      <td align="left">generate text in the terminal, and run the fault-healing audit</td>
+    </tr>
+    <tr>
+      <td align="left"><code>electron-serve</code></td>
+      <td align="left">serve the model locally behind an OpenAI-compatible API</td>
+    </tr>
+    <tr>
+      <td align="left"><code>electron-bench</code></td>
+      <td align="left">run the standardized prefill, decode, and perplexity bench</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 The server speaks the shape your tools already know:
 
@@ -197,6 +338,7 @@ That is the edge of the map. We marked it on purpose.
 ## origin & license
 
 Built in Africa by **Nama Research Lab**.  
+Read more on the interactive site: [nama-researchlab.github.io/electron](https://nama-researchlab.github.io/electron/)  
 Licensed under the **Apache License 2.0**, see [LICENSE](LICENSE).
 
 Put it on the small machine in the corner. See what wakes up.  
