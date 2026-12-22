@@ -1,0 +1,12 @@
+/target
+Cargo.lock
+*.gguf
+*.elp4
+*.bin
+*.npz
+*.pt
+*.pth
+*.safetensors
+out/
+.DS_Store
+Thumbs.db

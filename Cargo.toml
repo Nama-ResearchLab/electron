@@ -1,0 +1,29 @@
+[package]
+name = "electron"
+version = "0.1.0"
+edition = "2021"
+default-run = "electron"
+description = "electron: pure-rust cpu inference engine with self-healing ABFT and memory-budget guard"
+license = "Apache-2.0"
+repository = "https://github.com/Nama-ResearchLab/electron"
+
+[dependencies]
+memmap2 = "0.9"
+serde_json = "1"
+
+[[bin]]
+name = "electron"
+path = "src/bin/electron.rs"
+
+[[bin]]
+name = "electron-serve"
+path = "src/bin/electron_serve.rs"
+
+[[bin]]
+name = "electron-bench"
+path = "src/bin/electron_bench.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

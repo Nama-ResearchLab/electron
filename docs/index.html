@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>electron by nama</title>
+  <meta name="description" content="electron (v0.1.0): pure rust cpu inference engine. made in africa by nama research lab under apache-2.0." />
+  <link rel="icon" type="image/png" href="assets/electron-icon-primary.png" />
+  <style>
+    :root {
+      --blue: #293FCE;
+      --charcoal: #211F1E;
+      --bone: #F1E7D7;
+      --stone: #8B8074;
+      --line: rgba(139, 128, 116, 0.32);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bone);
+      color: var(--charcoal);
+    }
+    body {
+      margin: 0;
+      background: var(--bone);
+      color: var(--charcoal);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    .font-meta {
+      font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--stone);
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Matte mineral skin: layered patches + fine grain, zero gloss */
+    .sphere-skin {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 30% 24%, rgba(241,231,215,0.14) 0 12%, rgba(241,231,215,0) 34%),
+        radial-gradient(circle at 72% 66%, rgba(0,0,0,0.34) 0 16%, rgba(0,0,0,0) 42%),
+        radial-gradient(circle at 58% 30%, rgba(0,0,0,0.22) 0 9%, rgba(0,0,0,0) 26%),
+        radial-gradient(circle at 24% 74%, rgba(0,0,0,0.28) 0 11%, rgba(0,0,0,0) 30%),
+        radial-gradient(circle at 82% 22%, rgba(241,231,215,0.10) 0 7%, rgba(241,231,215,0) 20%),
+        radial-gradient(circle at 44% 86%, rgba(241,231,215,0.08) 0 8%, rgba(241,231,215,0) 22%),
+        var(--blue);
+      box-shadow:
+        inset -14px -18px 34px rgba(0,0,0,0.38),
+        inset 10px 12px 26px rgba(241,231,215,0.10),
+        inset 0 0 0 1px rgba(0,0,0,0.18);
+    }
+    .sphere-grain {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+      opacity: 0.05;
+    }
+
+    /* Word-by-word launch fade into existence */
+    @keyframes word-appear {
+      0% { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .word-fade {
+      display: inline-block;
+      opacity: 0;
+      animation: word-appear 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes settle-in {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .rise { animation: settle-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .rise-1 { animation-delay: 0.05s; }
+    .rise-2 { animation-delay: 0.16s; }
+    .rise-3 { animation-delay: 0.28s; }
+    .rise-4 { animation-delay: 0.42s; }
+    .rise-5 { animation-delay: 0.56s; }
+
+    .clay-press {
+      transition: transform 0.35s cubic-bezier(0.34, 1.8, 0.5, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .clay-press:active {
+      transform: scale(0.94, 0.90);
+      transition-duration: 0.08s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rise, .word-fade { animation: none; opacity: 1; filter: none; transform: none; }
+      .clay-press { transition: none; }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 0 40px; }
+    }
+    .rule {
+      height: 1px;
+      width: 100%;
+      background: var(--stone);
+      opacity: 0.35;
+    }
+
+    /* HERO STAGE */
+    .hero-stage {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+    }
+    .hero-top {
+      position: relative;
+      z-index: 10;
+      padding-top: 24px;
+    }
+    .hero-top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .nav-inline {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--stone);
+    }
+    .nav-inline a:hover { color: var(--blue); }
+
+    .hero-headline-wrap {
+      position: relative;
+      z-index: 10;
+      padding-top: 34px;
+    }
+    .hero-headline-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px 40px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .hero-headline-grid { grid-template-columns: 1fr; }
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.6rem, 8.5vw, 4.6rem);
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .hero-claim {
+      margin: 12px 0 0;
+      font-size: clamp(1.15rem, 3.2vw, 1.55rem);
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--blue);
+    }
+    .hero-copy {
+      margin: 0;
+      max-width: 42ch;
+      font-size: 17px;
+      line-height: 1.48;
+      letter-spacing: -0.01em;
+      opacity: 0.86;
+    }
+
+    /* Edge-to-edge charcoal wordmark bleed */
+    .wordmark-bleed {
+      position: relative;
+      z-index: 0;
+      width: 100%;
+      margin-top: 40px;
+      background: var(--charcoal);
+      color: var(--bone);
+    }
+    .wordmark-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 24px 56px;
+    }
+    @media (min-width: 640px) {
+      .wordmark-inner { padding: 36px 40px 68px; }
+    }
+    .wordmark-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      font-weight: 600;
+      text-transform: lowercase;
+      line-height: 1;
+      letter-spacing: -0.045em;
+      font-size: clamp(3.9rem, 15.5vw, 9.25rem);
+      user-select: none;
+    }
+    .wordmark-slot {
+      display: inline-block;
+      flex-shrink: 0;
+      align-self: center;
+      width: 0.58em;
+      height: 0.58em;
+      margin: 0 0.015em;
+    }
+
+    /* Overlapping clay stat slabs */
+    .stats-band {
+      position: relative;
+      z-index: 10;
+      margin-top: -36px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-slab {
+      height: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(139, 128, 116, 0.35);
+      background: rgba(241, 231, 215, 0.90);
+      backdrop-filter: blur(10px);
+      padding: 18px 20px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -3px 8px rgba(33, 31, 30, 0.06),
+        0 14px 34px rgba(33, 31, 30, 0.16);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+    .stat-slab.lit {
+      border-color: var(--blue);
+      background: var(--bone);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 18px 38px rgba(41, 63, 206, 0.22);
+    }
+    .stat-val {
+      margin: 0;
+      font-size: clamp(1.25rem, 3.6vw, 1.7rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-slab.lit .stat-val { color: var(--blue); }
+    .stat-lbl {
+      margin: 8px 0 0;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+    }
+
+    /* Rectangular clay actions */
+    .actions-row {
+      position: relative;
+      z-index: 10;
+      padding-top: 28px;
+    }
+    .actions-flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-clay-blue {
+      height: 48px;
+      padding: 0 24px;
+      border-radius: 12px;
+      border: none;
+      background: var(--blue);
+      color: var(--bone);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      box-shadow:
+        inset 0 2px 4px rgba(241, 231, 215, 0.16),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+        0 10px 24px rgba(41, 63, 206, 0.34);
+    }
+    .btn-clay-outline {
+      height: 48px;
+      padding: 0 24px;
+      border-radius: 12px;
+      border: 1px solid rgba(33, 31, 30, 0.35);
+      background: rgba(241, 231, 215, 0.72);
+      color: var(--charcoal);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      box-shadow: inset 0 -2px 4px rgba(33, 31, 30, 0.06);
+    }
+    .btn-clay-outline.active {
+      background: var(--charcoal);
+      color: var(--bone);
+      border-color: var(--charcoal);
+    }
+    .btn-text-link {
+      height: 48px;
+      padding: 0 8px;
+      border: none;
+      background: transparent;
+      text-decoration: underline;
+      text-decoration-color: rgba(139, 128, 116, 0.55);
+      text-underline-offset: 4px;
+    }
+    .live-note {
+      margin: 10px 0 0;
+      min-height: 24px;
+      font-size: 15px;
+      opacity: 0.78;
+    }
+
+    .hero-bottom-meta {
+      position: relative;
+      z-index: 10;
+      margin-top: auto;
+      padding: 18px 0 24px;
+    }
+    .hero-bottom-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 24px;
+      padding-top: 12px;
+    }
+    .floor-bleed {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: var(--blue);
+      z-index: 0;
+    }
+
+    /* THE ONE SPHERE (travels across the page on scroll/throw) */
+    #the-sphere {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 40;
+      border-radius: 50%;
+      touch-action: none;
+      user-select: none;
+      outline: none;
+      cursor: grab;
+      will-change: transform;
+      transition: opacity 0.14s ease;
+    }
+    #the-sphere.grabbing { cursor: grabbing; }
+    #the-sphere:focus-visible {
+      box-shadow: 0 0 0 3px var(--bone), 0 0 0 5px var(--blue);
+    }
+
+    /* INFORMATIONAL SECTIONS */
+    .doc-section {
+      position: relative;
+      z-index: 10;
+      padding: 76px 0;
+      border-top: 1px solid var(--line);
+    }
+    .sec-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .minus-bar {
+      display: inline-block;
+      width: 18px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--blue);
+    }
+    h2 {
+      margin: 0 0 20px;
+      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 780px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .clay-card {
+      border-radius: 18px;
+      border: 1px solid rgba(139, 128, 116, 0.32);
+      background: rgba(248, 242, 231, 0.85);
+      padding: 26px;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.55),
+        inset 0 -4px 10px rgba(33, 31, 30, 0.05),
+        0 10px 26px rgba(33, 31, 30, 0.06);
+    }
+    .clay-card p { margin: 0 0 14px; }
+    .clay-card p:last-child { margin-bottom: 0; }
+
+    /* COMPUTE DIVIDE: Naked on Bone background (ZERO container box) */
+    .divide-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .divide-stage { grid-template-columns: 1fr; }
+    }
+    .divide-naked {
+      position: relative;
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+    .divide-svg-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .divide-shard {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+    .divide-shard:hover {
+      filter: brightness(1.06);
+    }
+    .divide-label {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .divide-label.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .divide-hover-stat {
+      min-height: 54px;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--charcoal);
+      max-width: 44ch;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .divide-hover-stat.visible {
+      opacity: 0.92;
+    }
+
+    /* INTERACTIVE CHARTS */
+    .chart-slab {
+      border-radius: 18px;
+      border: 1px solid rgba(139, 128, 116, 0.34);
+      background: rgba(248, 242, 231, 0.92);
+      padding: 24px;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.5),
+        0 10px 26px rgba(33, 31, 30, 0.06);
+    }
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .tab-row {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(139, 128, 116, 0.4);
+      background: transparent;
+      color: var(--charcoal);
+    }
+    .tab-btn.active {
+      background: var(--charcoal);
+      color: var(--bone);
+      border-color: var(--charcoal);
+    }
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .bar-item {
+      display: grid;
+      grid-template-columns: minmax(170px, 230px) 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      transition: background 0.18s ease;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      .bar-item { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .bar-item:hover, .bar-item.selected {
+      background: rgba(41, 63, 206, 0.08);
+    }
+    .bar-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--charcoal);
+    }
+    .bar-track {
+      position: relative;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(139, 128, 116, 0.15);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      width: 0%;
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-val {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 112px;
+      text-align: right;
+    }
+    @media (max-width: 640px) {
+      .bar-val { text-align: left; }
+    }
+    .chart-readout {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(139, 128, 116, 0.28);
+      background: rgba(241, 231, 215, 0.7);
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--charcoal);
+    }
+
+    /* ABFT slab */
+    .abft-slab {
+      transition: transform 0.45s cubic-bezier(0.34, 1.8, 0.5, 1), border-color 0.25s ease;
+    }
+    .abft-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(33, 31, 30, 0.05);
+      border: 1px solid rgba(139, 128, 116, 0.28);
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      margin: 14px 0;
+    }
+    .abft-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--blue);
+      color: var(--bone);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Tables */
+    .table-slab {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid rgba(139, 128, 116, 0.34);
+      background: rgba(248, 242, 231, 0.9);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.5),
+        0 10px 26px rgba(33, 31, 30, 0.06);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 13px 18px;
+      text-align: left;
+      border-bottom: 1px solid rgba(139, 128, 116, 0.2);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    th {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--stone);
+    }
+
+    code, pre {
+      font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+    pre {
+      margin: 0;
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--charcoal);
+      color: var(--bone);
+      overflow-x: auto;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(33, 31, 30, 0.14);
+    }
+
+    /* Dark charcoal origin band */
+    .origin-bleed {
+      position: relative;
+      z-index: 10;
+      background: var(--charcoal);
+      color: var(--bone);
+      padding: 76px 0;
+    }
+    .origin-card {
+      border-radius: 18px;
+      border: 1px solid rgba(241, 231, 215, 0.14);
+      background: rgba(241, 231, 215, 0.04);
+      padding: 26px;
+    }
+    .origin-card p { margin: 0 0 14px; }
+    .origin-card p:last-child { margin-bottom: 0; }
+
+    .text-link {
+      color: var(--blue);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      font-weight: 600;
+    }
+    .origin-bleed .text-link { color: #7D91FF; }
+
+    .site-footer {
+      position: relative;
+      z-index: 10;
+      padding: 36px 0 52px;
+      border-top: 1px solid var(--line);
+    }
+    .footer-flex {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- HERO PLAYGROUND -->
+  <div id="hero" class="hero-stage">
+    <header class="rise rise-1 hero-top container">
+      <div class="hero-top-row" style="justify-content:center;">
+        <nav class="nav-inline" aria-label="sections">
+          <a href="#divide">compute divide</a>
+          <a href="#thesis">engine</a>
+          <a href="#powers">what it powers</a>
+          <a href="#abft">self-check</a>
+          <a href="#benchmarks">benchmarks</a>
+          <a href="#origin">africa, apache-2.0</a>
+        </nav>
+      </div>
+      <div class="rule"></div>
+    </header>
+
+    <!-- Headline (reverted crisp short intro + word-by-word launch fade) -->
+    <div class="hero-headline-wrap container">
+      <div id="col-headline" style="will-change:transform;">
+        <div class="hero-headline-grid">
+          <div>
+            <h1 id="fadeHeadline" data-fade-words="what is<br>the limit?">what is<br />the limit?</h1>
+            <p class="hero-claim" id="fadeClaim" data-fade-words="well, the limit is what you make it.">well, the limit is what you make it.</p>
+          </div>
+          <p class="hero-copy" id="fadeIntro" data-fade-words="electron is a pure rust inference engine that runs language models on ordinary cpus. no cloud. no python. two dependencies.">
+            electron is a pure rust inference engine that runs language models on ordinary cpus. no cloud. no python. two dependencies.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charcoal bleed wordmark (the landing pad) -->
+    <div class="rise rise-3 wordmark-bleed" aria-label="electron">
+      <div class="wordmark-inner container">
+        <div class="wordmark-row" aria-hidden="true">
+          <span>electr</span><span id="slot" class="wordmark-slot"></span><span>n</span>
+        </div>
+        <p class="font-meta" style="margin:16px 0 0;">restless by nature</p>
+      </div>
+    </div>
+
+    <!-- Floating stat slabs (colliders) -->
+    <div class="stats-band container" aria-label="numbers">
+      <div class="stats-grid">
+        <div id="col-stat-0" style="will-change:transform;">
+          <div class="stat-slab rise rise-2">
+            <p class="stat-val">41.52 tok/s</p>
+            <p class="font-meta stat-lbl">checked decode</p>
+          </div>
+        </div>
+        <div id="col-stat-1" style="will-change:transform;">
+          <div class="stat-slab rise rise-3">
+            <p class="stat-val">100 of 100</p>
+            <p class="font-meta stat-lbl">faults healed</p>
+          </div>
+        </div>
+        <div id="col-stat-2" style="will-change:transform;">
+          <div class="stat-slab rise rise-4">
+            <p class="stat-val">3.6x smaller</p>
+            <p class="font-meta stat-lbl">int8 kv cache</p>
+          </div>
+        </div>
+        <div id="col-stat-3" style="will-change:transform;">
+          <div class="stat-slab rise rise-5">
+            <p class="stat-val">2</p>
+            <p class="font-meta stat-lbl">dependencies</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rectangular clay actions -->
+    <div class="rise rise-5 actions-row container">
+      <div class="actions-flex">
+        <a href="#get-started" id="btnStart" class="clay-press btn-clay-blue">get started</a>
+        <button id="btnNumbers" type="button" aria-pressed="false" class="clay-press btn-clay-outline">read the numbers</button>
+        <button id="btnHome" type="button" class="clay-press btn-text-link font-meta">bring it home</button>
+      </div>
+      <p id="liveNote" class="live-note" aria-live="polite"></p>
+    </div>
+
+    <!-- Hero floor metadata -->
+    <div class="hero-bottom-meta container">
+      <div class="rule"></div>
+      <div class="hero-bottom-row">
+        <span class="font-meta">cpu only, fully offline</span>
+        <span class="font-meta">made in africa</span>
+        <span class="font-meta">apache-2.0</span>
+      </div>
+    </div>
+
+    <div class="floor-bleed" aria-hidden="true"></div>
+
+    <!-- THE ONE SPHERE (also rolls down on scroll and lands in #divide) -->
+    <div id="the-sphere" role="button" tabindex="0" aria-label="the electron sphere">
+      <div id="sphere-skin" class="sphere-skin">
+        <div class="sphere-grain" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPUTE DIVIDE: Naked Bone Stage, 3D Jagged Cracked Clay Sphere (Big Blue + Tiny Gray Africa Shard) -->
+  <section id="divide" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">the compute divide</span>
+      </div>
+      <h2>intelligence should not require an ocean crossing.</h2>
+
+      <div class="divide-stage">
+        <div class="divide-naked" id="divideNaked">
+          <div class="divide-svg-wrap" id="divideDropTarget">
+            <!-- Subtle platform baseline visible before & during bounce -->
+            <div style="position:absolute;left:12%;right:12%;bottom:38px;height:1px;background:rgba(139,128,116,0.38);pointer-events:none;"></div>
+            <!-- Cracked 3D claymorphic mineral sphere directly on Bone background (hidden until hero sphere bounces & cracks) -->
+            <svg id="crackedSphereSvg" viewBox="0 0 380 260" width="380" height="260" style="overflow:visible; opacity:0;" aria-label="Cracked 3D clay sphere showing global compute divide">
+              <defs>
+                <!-- 3D Matte Blue Clay Radial Shading (zero gloss) -->
+                <radialGradient id="clayBlue3d" cx="34%" cy="28%" r="70%">
+                  <stop offset="0%" stop-color="#485FE6" />
+                  <stop offset="48%" stop-color="#293FCE" />
+                  <stop offset="86%" stop-color="#172485" />
+                  <stop offset="100%" stop-color="#0F175B" />
+                </radialGradient>
+                <!-- 3D Matte Stone Gray Clay Shading -->
+                <radialGradient id="clayGray3d" cx="38%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#A59A8E" />
+                  <stop offset="55%" stop-color="#8B8074" />
+                  <stop offset="100%" stop-color="#5C544C" />
+                </radialGradient>
+                <!-- Rough mineral noise filter -->
+                <filter id="mineralGrain" x="-10%" y="-10%" width="120%" height="120%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" result="noise" />
+                  <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+                  <feBlend mode="overlay" in="SourceGraphic" in2="grayNoise" result="textured" />
+                  <feComposite in="textured" in2="SourceGraphic" operator="in" />
+                </filter>
+                <!-- Soft 3D ground drop shadow -->
+                <filter id="clayShadow" x="-20%" y="-20%" width="140%" height="150%">
+                  <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#211F1E" flood-opacity="0.24" />
+                </filter>
+                <!-- Uneven jagged 3D fracture paths inside sphere radius 82 centered at (175, 136) -->
+                <!-- Big blue body: whole sphere minus jagged top-right wedge -->
+                <clipPath id="clipBigBlue">
+                  <path d="M 175,136 L 166,112 L 180,96 L 171,78 L 186,52 A 84,84 0 1,0 245,91 L 219,100 L 204,116 L 190,119 Z" />
+                </clipPath>
+                <!-- Tiny gray Africa sliver: uneven broken-off top-right shard -->
+                <clipPath id="clipSmallGray">
+                  <path d="M 175,136 L 190,119 L 204,116 L 219,100 L 245,91 A 84,84 0 0,0 186,52 L 171,78 L 180,96 L 166,112 Z" />
+                </clipPath>
+              </defs>
+
+              <!-- Big Blue 3D Clay Chunk -->
+              <g id="shardBigBlue" class="divide-shard" filter="url(#clayShadow)">
+                <!-- Exposed dark-blue inner fracture depth lip -->
+                <path d="M 175,136 L 166,112 L 180,96 L 171,78 L 186,52 L 193,56 L 178,81 L 187,98 L 173,114 L 181,134 L 194,122 L 208,119 L 222,104 L 247,95 L 245,91 L 219,100 L 204,116 L 190,119 Z" fill="#131E6E" />
+                <circle cx="175" cy="136" r="82" fill="url(#clayBlue3d)" clip-path="url(#clipBigBlue)" filter="url(#mineralGrain)" />
+              </g>
+
+              <!-- Tiny Stone Gray 3D Broken Shard -->
+              <g id="shardSmallGray" class="divide-shard" filter="url(#clayShadow)">
+                <!-- Exposed inner stone edge -->
+                <path d="M 175,136 L 190,119 L 204,116 L 219,100 L 245,91 L 240,86 L 216,96 L 201,111 L 188,114 L 172,131 Z" fill="#5B534B" />
+                <circle cx="175" cy="136" r="82" fill="url(#clayGray3d)" clip-path="url(#clipSmallGray)" filter="url(#mineralGrain)" />
+              </g>
+
+              <!-- Labels fading in after crack -->
+              <g id="divideLabelWorld" class="divide-label">
+                <text x="20" y="232" fill="#293FCE" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.2">REST OF WORLD (~99.8%)</text>
+                <text x="20" y="247" fill="#8B8074" font-family="sans-serif" font-size="11.5">hover shard for compute stats</text>
+              </g>
+              <g id="divideLabelAfrica" class="divide-label">
+                <line x1="232" y1="68" x2="274" y2="42" stroke="#211F1E" stroke-width="1.2" />
+                <text x="280" y="42" fill="#211F1E" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1.4">AFRICA</text>
+                <text x="280" y="57" fill="#8B8074" font-family="sans-serif" font-size="11.5">~0.2% ai compute</text>
+              </g>
+            </svg>
+          </div>
+
+          <div id="divideHoverStat" class="divide-hover-stat"></div>
+          <button id="replayDivideBtn" type="button" class="clay-press btn-text-link font-meta" style="height:32px;font-size:11px;">re-drop sphere</button>
+        </div>
+
+        <div>
+          <p style="margin:0 0 14px;">
+            <strong>why the compute divide sucks:</strong> Africa holds nearly a fifth of the world's population, yet less than 1% of global data center capacity and roughly 0.2% of specialized AI compute (World Economic Forum, Africa Data Centres Association). Only about 5% of African AI talent has adequate local compute access (UNDP).
+          </p>
+          <p style="margin:0 0 14px;">
+            When software assumes distant cloud GPUs, every query turns into foreign dollar billing, ocean-crossing latency, and sudden blackouts whenever connectivity drops.
+          </p>
+          <p style="margin:0;">
+            <strong>electron</strong> turns the machines already on the desk into local AI nodes: zero Python, zero C++, running quantized models right on standard CPUs.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILT FOR THE MACHINE YOU HAVE + INTERACTIVE MEMORY CHART -->
+  <section id="thesis" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">built for the machine you have</span>
+      </div>
+      <h2>most local ai assumes you have room to spare.</h2>
+      <div class="two-col" style="margin-bottom:24px;">
+        <div class="clay-card">
+          <p>
+            The processor in a five-year-old laptop? The memory you cannot upgrade? The graphics card you never had, or the connection that drops the moment you actually need an answer?
+          </p>
+          <p>
+            <strong>electron</strong> assumes the opposite. Weights map straight from disk with <code>mmap</code>, so a model never has to be copied into heap memory just to exist.
+          </p>
+        </div>
+        <div class="clay-card">
+          <p>
+            Conversation memory compresses to <code>INT8</code>, taking Gemma-3 270M KV cache from <code>9,216 KB</code> down to <code>2,592 KB</code>. Before anything loads, a memory budget guard checks predicted peak RSS against a hard ceiling, so you find out before the crash, not after it.
+          </p>
+          <p>
+            Two dependencies only: <code>memmap2</code> and <code>serde_json</code>. Restraint is the product.
+          </p>
+        </div>
+      </div>
+
+      <div class="chart-slab" id="memChartCard">
+        <div class="chart-head">
+          <h3 class="chart-title">interactive footprint comparison (gemma-3 270m)</h3>
+          <div class="tab-row">
+            <button type="button" class="clay-press tab-btn active" data-mem-tab="kv">kv cache ram</button>
+            <button type="button" class="clay-press tab-btn" data-mem-tab="weights">weight file size</button>
+          </div>
+        </div>
+        <div id="memBars" class="bar-list"></div>
+        <div id="memReadout" class="chart-readout">click or hover any bar to inspect footprint savings.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT IT POWERS -->
+  <section id="powers" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">what it powers</span>
+      </div>
+      <h2>built for real local products.</h2>
+      <div class="two-col">
+        <div class="clay-card">
+          <p><strong><a class="text-link" href="https://github.com/Nama-ProductLab/Mimi">Mimi</a></strong></p>
+          <p>
+            Local-first desktop companion from Nama Product Lab using electron for offline language inference behind an OpenAI-compatible local server.
+          </p>
+        </div>
+        <div class="clay-card">
+          <p><strong>Nia by ClerQ</strong></p>
+          <p>
+            On-device assistant workloads running without cloud dependencies on constrained hardware.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELF-HEALING ABFT (casual single mention of GenKrypt™ inside prose, no pill) -->
+  <section id="abft" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">it checks itself</span>
+      </div>
+      <h2>not confident and wrong. checked, or fixed.</h2>
+      <div class="two-col">
+        <div class="clay-card">
+          <p>
+            A model file can rot quietly. One flipped bit in a stored weight or damaged <code>f16</code> scale, and the answers keep coming, they just stop being true.
+          </p>
+          <p>
+            Protected by GenKrypt&trade;, every matrix multiply in <strong>electron</strong> carries an <code>i64</code> checksum alongside <code>f16</code> scale guards (<strong>ABFT</strong>). When a row fails verification, electron recomputes it on the fly before emitting a token. Across <code>100</code> injected faults, <code>100</code> healed with <code>0.00e+00</code> drift.
+          </p>
+        </div>
+
+        <div id="abftSlab" class="clay-card abft-slab">
+          <div class="font-meta">live fault-healing audit</div>
+          <div class="abft-row">
+            <span id="abftMsg">blk.0.ffn_down: checksum clean, drift 0.00e+00</span>
+            <span id="abftBadge" class="abft-badge">verified</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+            <button id="injectFaultBtn" type="button" class="clay-press btn-clay-blue" style="height:42px;padding:0 18px;font-size:14px;">break a row</button>
+            <span id="abftDetail" class="font-meta" style="letter-spacing:0.12em;">100 / 100 healed in test suite</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE BENCHMARKS -->
+  <section id="benchmarks" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">performance, measured in the open</span>
+      </div>
+      <h2>intel core i5-8365u, 4c/8t avx2+fma, ddr4-2400.</h2>
+
+      <div class="chart-slab" style="margin-bottom:24px;">
+        <div class="chart-head">
+          <h3 class="chart-title">gemma-3 270m decode speed with live ABFT (r=5, 64 tokens, 4T)</h3>
+          <div class="tab-row">
+            <button type="button" class="clay-press tab-btn active" data-dec-tab="all">all modes</button>
+            <button type="button" class="clay-press tab-btn" data-dec-tab="electron">electron only</button>
+          </div>
+        </div>
+        <div id="decodeBars" class="bar-list"></div>
+        <div id="decodeReadout" class="chart-readout">click or hover any bar to inspect trial variance, p50, and cosine similarity vs fp32.</div>
+      </div>
+
+      <div class="chart-slab" style="margin-bottom:24px;">
+        <div class="chart-head">
+          <h3 class="chart-title">standardized suite across 3 model families (ctx=512, q8 kv)</h3>
+          <div class="tab-row">
+            <button type="button" class="clay-press tab-btn active" data-suite-tab="pp512">pp512 prefill</button>
+            <button type="button" class="clay-press tab-btn" data-suite-tab="tg128">tg128 decode</button>
+            <button type="button" class="clay-press tab-btn" data-suite-tab="ppl">wikitext-2 ppl</button>
+          </div>
+        </div>
+        <div id="suiteBars" class="bar-list"></div>
+        <div id="suiteReadout" class="chart-readout">click or hover any model to view size, prefill, decode, and perplexity together.</div>
+      </div>
+
+      <div class="table-slab">
+        <table>
+          <thead>
+            <tr><th>model</th><th>size</th><th>pp512</th><th>tg128</th><th>wikitext-2 ppl</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>gemma-3 270m Q8_0</td><td>278.0 MB</td><td>61.13 tok/s</td><td>29.37 tok/s</td><td>50.84</td></tr>
+            <tr><td>gemma-3 270m Q4_K_M</td><td>241.4 MB</td><td>26.60 tok/s</td><td>16.81 tok/s</td><td>51.25</td></tr>
+            <tr><td>gemma-3 270m P4_3 .elp4</td><td>211.5 MB</td><td>34.30 tok/s</td><td>15.52 tok/s</td><td>-</td></tr>
+            <tr><td>qwen2.5 0.5b Q8_0</td><td>644.4 MB</td><td>27.26 tok/s</td><td>16.65 tok/s</td><td>14.58</td></tr>
+            <tr><td>gemma-3 1b Q8_0</td><td>1,019.8 MB</td><td>23.52 tok/s</td><td>9.98 tok/s</td><td>28.45</td></tr>
+            <tr><td>gemma-3 1b Q4_K_M</td><td>768.7 MB</td><td>10.24 tok/s</td><td>6.01 tok/s</td><td>27.98</td></tr>
+            <tr><td>qwen2.5 1.5b Q8_0</td><td>1,806.8 MB</td><td>14.66 tok/s</td><td>7.09 tok/s</td><td>-</td></tr>
+            <tr><td>bitnet 2b I2_S</td><td>1,132.8 MB</td><td>20.92 tok/s</td><td>11.55 tok/s</td><td>12.89</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELS & QUICKSTART -->
+  <section id="models" class="doc-section">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">models and binaries</span>
+      </div>
+      <h2>three families. three binaries. zero bundled weights.</h2>
+      <div class="two-col" style="margin-bottom:24px;">
+        <div class="clay-card">
+          <p><strong>gemma-3 (270m, 1b):</strong> <code>Q8_0</code> and <code>Q4_K_M</code> (<code>Q4_K</code>, <code>Q6_K</code>, <code>Q5_0</code>, <code>Q4_0</code>), plus our <code>.elp4</code> block-32 base-4 format at <code>6.5</code> and <code>4.5</code> bpw. SentencePiece in <code>O(n log n)</code>.</p>
+          <p><strong>qwen2 / qwen2.5 (0.5b, 1.5b):</strong> <code>Q8_0</code> with <code>CHUNK=256</code> batched prefill and prefix kv reuse. GPT-2 BPE.</p>
+          <p><strong>bitnet b1.58 (2b):</strong> <code>I2_S</code> ternary with AVX2 kernels, sparse <code>ReLU^2</code> FFN, prompt-lookup decoding, and 5-trit packing at <code>1.60</code> bpw.</p>
+        </div>
+        <div class="table-slab">
+          <table>
+            <thead><tr><th>binary</th><th>purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>electron</code></td><td>terminal generation and fault-healing audit</td></tr>
+              <tr><td><code>electron-serve</code></td><td>local OpenAI-compatible HTTP API (SSE + JSON)</td></tr>
+              <tr><td><code>electron-bench</code></td><td>PP512, TG128 and WikiText-2 PPL benchmark suite</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="get-started">
+        <pre><code id="cliSnippet">git clone https://github.com/Nama-ResearchLab/electron.git
+cd electron
+cargo test --release
+cargo run --release --bin electron-serve -- /path/to/model.gguf 4737 --threads 4 --kv q8 --abft</code></pre>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <button id="copyCliBtn" type="button" class="clay-press btn-clay-outline" style="height:42px;padding:0 18px;font-size:14px;">copy quickstart</button>
+          <span id="copyState" class="font-meta"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORIGIN & COMPANY -->
+  <section id="origin" class="origin-bleed">
+    <div class="container">
+      <div class="sec-tag">
+        <span class="minus-bar" aria-hidden="true"></span>
+        <span class="font-meta">made in africa, nama research lab</span>
+      </div>
+      <h2 style="color:var(--bone);">built in africa. licensed under apache 2.0.</h2>
+      <div class="two-col">
+        <div class="origin-card">
+          <p>
+            <strong>electron</strong> is engineered in Africa by <a class="text-link" href="https://github.com/Nama-ResearchLab">Nama Research Lab</a>, building small, self-verifying, offline-first AI systems that run on everyday hardware without waiting on cloud GPUs.
+          </p>
+          <p>
+            Released open source under the <strong>Apache License 2.0</strong>. Inspect every line, run your own fault injections, and point your OpenAI-compatible tools at <code>127.0.0.1:4737</code>.
+          </p>
+        </div>
+
+        <div class="origin-card">
+          <div class="font-meta" style="margin-bottom:10px;">where it stops, for now</div>
+          <p>
+            Fast integer kernels target <code>x86_64 AVX2 + FMA</code> today. Other CPUs use portable scalar code, which runs correctly and slower. <code>ARM64 NEON</code> is next.
+          </p>
+          <p>
+            Version <code>0.1.0</code> is CPU only (no GPU or WebGPU compute backend), and <code>ABFT</code> verifies stored weights and <code>f16</code> scales rather than transient CPU ALU faults.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer container">
+    <div class="footer-flex">
+      <span class="font-meta">electron v0.1.0, nama research lab</span>
+      <span class="font-meta">made in africa, apache-2.0</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+      // 1. Word-by-word fade into existence on launch
+      function applyWordFade(el, baseDelay, stepDelay) {
+        if (!el) return;
+        const raw = el.getAttribute("data-fade-words") || el.textContent;
+        const parts = raw.split(/(<br\s*\/?>)/i);
+        let idx = 0;
+        el.innerHTML = parts.map((chunk) => {
+          if (/^<br/i.test(chunk)) return "<br />";
+          return chunk.trim().split(/\s+/).map((w) => {
+            const d = (baseDelay + idx * stepDelay).toFixed(3);
+            idx += 1;
+            return `<span class="word-fade" style="animation-delay:${d}s;">${w}</span>`;
+          }).join(" ");
+        }).join("");
+      }
+      applyWordFade(document.getElementById("fadeHeadline"), 0.04, 0.09);
+      applyWordFade(document.getElementById("fadeClaim"), 0.36, 0.06);
+      applyWordFade(document.getElementById("fadeIntro"), 0.48, 0.032);
+
+      // 2. Unified One-Sphere Physics (Hero o-slot <-> Scroll-knocked fall <-> Cracked 3D Compute Divide)
+      const hero = document.getElementById("hero");
+      const slot = document.getElementById("slot");
+      const sphereEl = document.getElementById("the-sphere");
+      const skinEl = document.getElementById("sphere-skin");
+      const liveNote = document.getElementById("liveNote");
+      const btnNumbers = document.getElementById("btnNumbers");
+      const statSlabs = Array.from(document.querySelectorAll(".stat-slab"));
+
+      const divideTarget = document.getElementById("divideDropTarget");
+      const crackedSvg = document.getElementById("crackedSphereSvg");
+      const shardBig = document.getElementById("shardBigBlue");
+      const shardSmall = document.getElementById("shardSmallGray");
+      const lblWorld = document.getElementById("divideLabelWorld");
+      const lblAfrica = document.getElementById("divideLabelAfrica");
+      const divideHoverStat = document.getElementById("divideHoverStat");
+
+      const colliderIds = ["col-headline", "col-stat-0", "col-stat-1", "col-stat-2", "col-stat-3"];
+      const colliders = new Map();
+      const wobbles = new Map();
+      colliderIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          colliders.set(id, el);
+          wobbles.set(id, { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 });
+        }
+      });
+
+      // Modes: drop, settling, home, held, free, returning, scroll_fall, divide_cracked
+      const p = {
+        mode: "drop",
+        x: 200, y: -80, vx: 0, vy: 0,
+        rot: 0, vr: 0,
+        squash: 0, squashV: 0,
+        slotX: 200, slotY: 300, r: 32,
+        heroW: 800, heroH: 700,
+        pointerX: -9999, pointerY: -9999,
+        targetX: 200, targetY: 200, grabDX: 0, grabDY: 0,
+        restTime: 0, freeTime: 0,
+        started: false,
+        reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        lastTap: 0, downAt: 0, downX: 0, downY: 0,
+        samples: [],
+        lastScrollY: window.scrollY,
+        scrollKnocked: false,
+        scrollRandDir: 1,
+        divideBounces: 0,
+        crackSplit: 0,
+        crackSplitV: 0,
+      };
+
+      function setHeroCoordMode(fixedMode) {
+        if (fixedMode) {
+          if (sphereEl.style.position !== "fixed") {
+            const hr = hero.getBoundingClientRect();
+            p.x = p.x + hr.left;
+            p.y = p.y + hr.top;
+            sphereEl.style.position = "fixed";
+          }
+        } else {
+          if (sphereEl.style.position === "fixed") {
+            const hr = hero.getBoundingClientRect();
+            p.x = p.x - hr.left;
+            p.y = p.y - hr.top;
+            sphereEl.style.position = "absolute";
+          }
+        }
+      }
+
+      function measure() {
+        const hr = hero.getBoundingClientRect();
+        const sr = slot.getBoundingClientRect();
+        p.heroW = hr.width;
+        p.heroH = hr.height;
+        p.slotX = sr.left - hr.left + sr.width / 2;
+        p.slotY = sr.top - hr.top + sr.height / 2;
+        p.r = Math.max(16, sr.width / 2);
+        if (p.mode !== "scroll_fall" && p.mode !== "divide_cracked") {
+          sphereEl.style.width = `${p.r * 2}px`;
+          sphereEl.style.height = `${p.r * 2}px`;
+        }
+        if (!p.started) {
+          p.started = true;
+          p.x = p.slotX;
+          if (p.reduced) { p.y = p.slotY; p.mode = "home"; }
+          else { p.y = -p.r * 2 - 10; p.vy = 0; p.mode = "drop"; }
+        }
+      }
+
+      function resetDivideVisual() {
+        crackedSvg.style.opacity = "0";
+        lblWorld.classList.remove("visible");
+        lblAfrica.classList.remove("visible");
+        divideHoverStat.classList.remove("visible");
+        divideHoverStat.textContent = "";
+        shardBig.setAttribute("transform", "translate(0,0) rotate(0)");
+        shardSmall.setAttribute("transform", "translate(0,0) rotate(0)");
+        p.crackSplit = 0;
+        p.crackSplitV = 0;
+      }
+
+      function bringHome() {
+        if (p.mode === "held") return;
+        resetDivideVisual();
+        sphereEl.style.opacity = "1";
+        setHeroCoordMode(false);
+        p.scrollKnocked = false;
+        p.r = Math.max(16, slot.getBoundingClientRect().width / 2);
+        sphereEl.style.width = `${p.r * 2}px`;
+        sphereEl.style.height = `${p.r * 2}px`;
+        if (p.mode === "home" || p.mode === "settling") { p.vy = -430; p.vx = 0; p.mode = "settling"; return; }
+        p.mode = "returning"; p.restTime = 0; p.freeTime = 0;
+        if (p.y > p.slotY - 10) p.vy = Math.min(p.vy, -520);
+        p.vx += clamp((p.slotX - p.x) * 1.6, -520, 520);
+      }
+
+      function toss() {
+        if (p.mode === "held") return;
+        resetDivideVisual();
+        sphereEl.style.opacity = "1";
+        setHeroCoordMode(false);
+        p.mode = "free"; p.restTime = 0; p.freeTime = 0;
+        p.vy = -980;
+        p.vx = (Math.random() * 2 - 1) * 460;
+        p.vr = p.vx / Math.max(1, p.r);
+        p.squashV += 1.6;
+      }
+
+      // Scroll listener: randomly knock the sphere out of 'electron' on downward scroll and land it in #divide
+      window.addEventListener("scroll", () => {
+        const sy = window.scrollY;
+        const dy = sy - p.lastScrollY;
+        p.lastScrollY = sy;
+
+        const dtRect = divideTarget.getBoundingClientRect();
+        const inDivideZone = dtRect.top < window.innerHeight * 0.85;
+
+        // Scroll back up to top hero -> smoothly bring sphere home
+        if (sy < 60 && (p.mode === "scroll_fall" || p.mode === "divide_cracked")) {
+          bringHome();
+          return;
+        }
+
+        // Knock loose randomly sideways once user scrolls down out of the hero
+        if (dy > 2 && sy > 90 && p.mode !== "held" && p.mode !== "scroll_fall" && p.mode !== "divide_cracked") {
+          setHeroCoordMode(true);
+          p.mode = "scroll_fall";
+          p.scrollKnocked = true;
+          p.divideBounces = 0;
+          p.scrollRandDir = Math.random() < 0.5 ? -1 : 1;
+          p.vx = p.scrollRandDir * (240 + Math.random() * 240);
+          p.vy = -240 + Math.random() * 60;
+          p.vr = p.vx / Math.max(1, p.r);
+          p.squashV += 1.1;
+        }
+
+        if (inDivideZone && p.mode === "home") {
+          setHeroCoordMode(true);
+          p.mode = "scroll_fall";
+          p.scrollKnocked = true;
+          p.divideBounces = 0;
+          p.vx = (Math.random() < 0.5 ? -1 : 1) * 200;
+          p.vy = -180;
+        }
+      }, { passive: true });
+
+      function heroPoint(e) {
+        if (sphereEl.style.position === "fixed") return { x: e.clientX, y: e.clientY };
+        const hr = hero.getBoundingClientRect();
+        return { x: e.clientX - hr.left, y: e.clientY - hr.top };
+      }
+      hero.addEventListener("pointermove", (e) => {
+        const hr = hero.getBoundingClientRect();
+        p.pointerX = e.clientX - hr.left;
+        p.pointerY = e.clientY - hr.top;
+      });
+      hero.addEventListener("pointerleave", () => { p.pointerX = -9999; p.pointerY = -9999; });
+
+      sphereEl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        setHeroCoordMode(false);
+        const pt = heroPoint(e);
+        p.mode = "held"; p.restTime = 0; p.freeTime = 0;
+        p.grabDX = p.x - pt.x; p.grabDY = p.y - pt.y;
+        p.targetX = p.x; p.targetY = p.y;
+        p.downAt = performance.now(); p.downX = pt.x; p.downY = pt.y;
+        p.samples = [{ t: performance.now(), x: p.x, y: p.y }];
+        p.squashV -= 0.9;
+        sphereEl.classList.add("grabbing");
+        sphereEl.setPointerCapture(e.pointerId);
+      });
+      sphereEl.addEventListener("pointermove", (e) => {
+        const pt = heroPoint(e);
+        p.pointerX = pt.x; p.pointerY = pt.y;
+        if (p.mode !== "held") return;
+        p.targetX = clamp(pt.x + p.grabDX, p.r * 0.4, p.heroW - p.r * 0.4);
+        p.targetY = clamp(pt.y + p.grabDY, p.r * 0.4, p.heroH - p.r * 0.4);
+        const now = performance.now();
+        p.samples.push({ t: now, x: p.targetX, y: p.targetY });
+        p.samples = p.samples.filter((s) => now - s.t < 120);
+      });
+      function onUp(e) {
+        if (p.mode !== "held") return;
+        sphereEl.classList.remove("grabbing");
+        const pt = heroPoint(e);
+        const now = performance.now();
+        const moved = Math.hypot(pt.x - p.downX, pt.y - p.downY);
+        const quickTap = now - p.downAt < 280 && moved < 10;
+        if (quickTap && now - p.lastTap < 380) { p.lastTap = 0; toss(); return; }
+        if (quickTap) p.lastTap = now;
+        const s = p.samples;
+        if (s.length >= 2) {
+          const first = s[0], lastS = s[s.length - 1];
+          const span = Math.max(16, lastS.t - first.t) / 1000;
+          p.vx = clamp((lastS.x - first.x) / span, -1900, 1900);
+          p.vy = clamp((lastS.y - first.y) / span, -1900, 1900);
+        }
+        const distHome = Math.hypot(p.slotX - p.x, p.slotY - p.y);
+        if (distHome < p.r * 1.15 && Math.hypot(p.vx, p.vy) < 420) p.mode = "settling";
+        else { p.mode = "free"; p.freeTime = 0; p.restTime = 0; p.vr = p.vx / Math.max(1, p.r); }
+      }
+      sphereEl.addEventListener("pointerup", onUp);
+      sphereEl.addEventListener("pointercancel", onUp);
+      sphereEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toss(); }
+        if (e.key.toLowerCase() === "h") bringHome();
+      });
+
+      document.getElementById("btnStart").addEventListener("click", () => {
+        liveNote.textContent = "electron v0.1.0, pure rust, cpu only, fully offline.";
+        if (p.mode === "home" || p.mode === "settling") toss();
+      });
+      let numbersLit = false;
+      btnNumbers.addEventListener("click", () => {
+        numbersLit = !numbersLit;
+        btnNumbers.classList.toggle("active", numbersLit);
+        btnNumbers.setAttribute("aria-pressed", String(numbersLit));
+        statSlabs.forEach((s) => s.classList.toggle("lit", numbersLit));
+        liveNote.textContent = numbersLit ? "41.52 tok/s checked decode, 100/100 faults healed, 3.6x smaller kv cache." : "";
+        ["col-stat-0", "col-stat-1", "col-stat-2", "col-stat-3"].forEach((id, i) => {
+          setTimeout(() => {
+            const w = wobbles.get(id);
+            if (w) { w.vy -= 130; w.vr += (i % 2 === 0 ? 1 : -1) * 2.4; }
+          }, i * 85);
+        });
+      });
+      document.getElementById("btnHome").addEventListener("click", () => {
+        liveNote.textContent = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        bringHome();
+      });
+
+      document.getElementById("replayDivideBtn").addEventListener("click", () => {
+        resetDivideVisual();
+        const rect = divideTarget.getBoundingClientRect();
+        setHeroCoordMode(true);
+        sphereEl.style.opacity = "1";
+        p.mode = "scroll_fall";
+        p.divideBounces = 0;
+        p.x = rect.left + rect.width * 0.46 + (Math.random() * 140 - 70);
+        p.y = rect.top - 110;
+        p.vx = (Math.random() < 0.5 ? -1 : 1) * (150 + Math.random() * 140);
+        p.vy = 160;
+        p.r = 56;
+        sphereEl.style.width = "112px";
+        sphereEl.style.height = "112px";
+      });
+
+      // Compute divide shard hover stats (real verified WEF / ADCA / UNDP numbers)
+      const DIVIDE_STATS = {
+        world: "Global GPU & Data Center Share (~99.8%): concentrated across North America, Europe, and East Asia, leaving most local apps renting distant cloud APIs.",
+        africa: "Africa (~0.2% AI compute, <1% data center capacity): home to ~18-20% of global population, yet only ~5% of African AI talent has adequate local compute access (WEF / ADCA / UNDP).",
+      };
+      function showDivideStat(key) {
+        divideHoverStat.textContent = DIVIDE_STATS[key];
+        divideHoverStat.classList.add("visible");
+      }
+      shardBig.addEventListener("mouseenter", () => showDivideStat("world"));
+      shardBig.addEventListener("click", () => showDivideStat("world"));
+      shardSmall.addEventListener("mouseenter", () => showDivideStat("africa"));
+      shardSmall.addEventListener("click", () => showDivideStat("africa"));
+
+      measure();
+      setTimeout(measure, 120);
+      setTimeout(measure, 500);
+      window.addEventListener("resize", measure);
+
+      let last = performance.now();
+      const G = 1900;
+      function step(now) {
+        requestAnimationFrame(step);
+        const dt = clamp((now - last) / 1000, 0.001, 0.033);
+        last = now;
+        const t = now / 1000;
+        const floorY = p.heroH - 6 - p.r;
+
+        if (p.mode === "drop") {
+          p.vy += G * dt; p.y += p.vy * dt;
+          p.x += (p.slotX - p.x) * Math.min(1, dt * 10);
+          if (p.y >= p.slotY) { p.y = p.slotY; p.squashV += clamp(p.vy * 0.0045, 0.8, 4.2); p.mode = "settling"; }
+        } else if (p.mode === "settling" || p.mode === "returning") {
+          const k = p.mode === "returning" ? 30 : 52;
+          const c = p.mode === "returning" ? 7.5 : 8.5;
+          p.vx += ((p.slotX - p.x) * k - p.vx * c) * dt;
+          p.vy += ((p.slotY - p.y) * k - p.vy * c) * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vr += ((p.vx / Math.max(1, p.r)) - p.vr) * Math.min(1, dt * 6);
+          p.rot += p.vr * dt;
+          if (Math.hypot(p.slotX - p.x, p.slotY - p.y) < 2.5 && Math.hypot(p.vx, p.vy) < 55) { p.mode = "home"; p.vx = 0; p.vy = 0; p.vr = 0; }
+        } else if (p.mode === "home") {
+          let tx = p.slotX, ty = p.slotY;
+          if (!p.reduced) {
+            tx += Math.sin(t * 1.25) * 1.6;
+            ty += Math.sin(t * 1.7 + 0.8) * 1.3;
+            const dx = p.pointerX - p.slotX, dy = p.pointerY - p.slotY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 1 && dist < 260) { const pull = (1 - dist / 260) * 7; tx += (dx / dist) * pull; ty += (dy / dist) * pull * 0.7; }
+          }
+          p.x += (tx - p.x) * Math.min(1, dt * 9);
+          p.y += (ty - p.y) * Math.min(1, dt * 9);
+          p.rot += Math.sin(t * 0.6) * 0.0006;
+        } else if (p.mode === "held") {
+          const px = p.x, py = p.y;
+          const follow = Math.min(1, dt * 22);
+          p.x += (p.targetX - p.x) * follow; p.y += (p.targetY - p.y) * follow;
+          p.vx = (p.x - px) / dt; p.vy = (p.y - py) / dt;
+          p.vr += ((p.vx / Math.max(1, p.r)) - p.vr) * Math.min(1, dt * 8);
+          p.rot += p.vr * dt;
+        } else if (p.mode === "free") {
+          p.freeTime += dt; p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.vr *= Math.pow(0.6, dt);
+          if (p.x < p.r) { p.x = p.r; if (p.vx < 0) { p.squashV += clamp(-p.vx * 0.002, 0, 2); p.vx = -p.vx * 0.62; } }
+          if (p.x > p.heroW - p.r) { p.x = p.heroW - p.r; if (p.vx > 0) { p.squashV += clamp(p.vx * 0.002, 0, 2); p.vx = -p.vx * 0.62; } }
+          if (p.y < p.r) { p.y = p.r; if (p.vy < 0) p.vy = -p.vy * 0.55; }
+          if (p.y > floorY) {
+            p.y = floorY;
+            if (p.vy > 130) { p.squashV += clamp(p.vy * 0.004, 0.4, 3.6); p.vy = -p.vy * 0.58; }
+            else { p.vy = 0; p.vx *= Math.pow(0.12, dt); if (Math.abs(p.vx) < 6) p.vx = 0; }
+            p.vr = p.vx / Math.max(1, p.r);
+          }
+          const hr = hero.getBoundingClientRect();
+          colliders.forEach((el, id) => {
+            const rct = el.getBoundingClientRect();
+            const left = rct.left - hr.left, top = rct.top - hr.top;
+            const right = left + rct.width, bottom = top + rct.height;
+            const cx = clamp(p.x, left, right), cy = clamp(p.y, top, bottom);
+            let dx = p.x - cx, dy = p.y - cy, dist = Math.hypot(dx, dy);
+            if (dist >= p.r) return;
+            if (dist < 0.001) {
+              const pens = [
+                { d: p.x - left, nx: -1, ny: 0 }, { d: right - p.x, nx: 1, ny: 0 },
+                { d: p.y - top, nx: 0, ny: -1 }, { d: bottom - p.y, nx: 0, ny: 1 },
+              ].sort((a, b) => a.d - b.d)[0];
+              dx = pens.nx; dy = pens.ny;
+              p.x += pens.nx * (pens.d + p.r); p.y += pens.ny * (pens.d + p.r);
+            } else { p.x = cx + (dx / dist) * p.r; p.y = cy + (dy / dist) * p.r; dx /= dist; dy /= dist; }
+            const vn = p.vx * dx + p.vy * dy;
+            if (vn < 0) {
+              const impact = -vn;
+              p.vx -= 1.55 * vn * dx; p.vy -= 1.55 * vn * dy; p.vx *= 0.94; p.vy *= 0.94;
+              if (impact < 150 && dy < -0.7) p.vy = 0;
+              if (impact > 90) {
+                p.squashV += clamp(impact * 0.003, 0.2, 2.6);
+                const w = wobbles.get(id);
+                if (w) { w.vx += -dx * impact * 0.045; w.vy += -dy * impact * 0.045; w.vr += (Math.random() * 2 - 1) * impact * 0.004; }
+              }
+              p.vr = p.vx / Math.max(1, p.r);
+            }
+          });
+          if (Math.hypot(p.vx, p.vy) < 60) p.restTime += dt; else p.restTime = 0;
+          if (p.restTime > 2.4 || p.freeTime > 16) bringHome();
+        } else if (p.mode === "scroll_fall") {
+          // Real gravity drop with sideways knock, viewport bounces, and a platform bounce before cracking
+          const dtRect = divideTarget.getBoundingClientRect();
+          const goalX = dtRect.left + dtRect.width * 0.46;
+          const platY = dtRect.bottom - 38; // matches the subtle hairline platform inside #divideDropTarget
+          const onScreen = dtRect.top < window.innerHeight * 0.92;
+
+          const targetR = onScreen ? 76 : 40;
+          p.r += (targetR - p.r) * Math.min(1, dt * 4.5);
+          sphereEl.style.width = `${(p.r * 2).toFixed(1)}px`;
+          sphereEl.style.height = `${(p.r * 2).toFixed(1)}px`;
+
+          p.vy += G * 0.88 * dt;
+          if (onScreen) {
+            // Gentle horizontal guidance toward platform center so it lands on the stage
+            p.vx += (goalX - p.x) * 4.8 * dt;
+            p.vx *= Math.pow(0.55, dt);
+          } else {
+            // While above #divide, cap fall so it travels naturally with user's scroll
+            const maxY = window.innerHeight * 0.78;
+            if (p.y > maxY && p.vy > 0) {
+              p.y = maxY;
+              p.vy = -p.vy * 0.45;
+              p.squashV += 1.4;
+            }
+          }
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt + p.vx * 0.0025 * dt;
+
+          // Bounce off left/right viewport edges while tumbling down
+          if (p.x < p.r + 12) { p.x = p.r + 12; if (p.vx < 0) { p.vx = -p.vx * 0.65; p.squashV += 0.9; } }
+          if (p.x > window.innerWidth - p.r - 12) { p.x = window.innerWidth - p.r - 12; if (p.vx > 0) { p.vx = -p.vx * 0.65; p.squashV += 0.9; } }
+
+          // Hit the #divide platform: bounce once or twice, then CRACK!
+          if (onScreen && p.y >= platY - p.r) {
+            p.y = platY - p.r;
+            if (p.divideBounces < 1 && p.vy > 110) {
+              p.divideBounces += 1;
+              p.squashV += clamp(p.vy * 0.005, 1.4, 3.8);
+              p.vy = -Math.max(380, p.vy * 0.54);
+              p.vx = clamp(p.vx * 0.6 + (goalX - p.x) * 1.4, -240, 240);
+              p.vr = p.vx / Math.max(1, p.r);
+            } else {
+              p.mode = "divide_cracked";
+              sphereEl.style.opacity = "0";
+              crackedSvg.style.opacity = "1";
+              p.crackSplit = 0;
+              p.crackSplitV = 5.6;
+              setTimeout(() => {
+                lblWorld.classList.add("visible");
+                lblAfrica.classList.add("visible");
+                showDivideStat("africa");
+              }, 220);
+            }
+          }
+        } else if (p.mode === "divide_cracked") {
+          p.crackSplitV += (140 * (1 - p.crackSplit) - 10 * p.crackSplitV) * dt;
+          p.crackSplit += p.crackSplitV * dt;
+          const s = p.crackSplit;
+          shardBig.setAttribute("transform", `translate(${(-8 * s).toFixed(2)}, ${(3 * s).toFixed(2)}) rotate(${(-2.2 * s).toFixed(2)} 175 136)`);
+          shardSmall.setAttribute("transform", `translate(${(22 * s).toFixed(2)}, ${(-16 * s).toFixed(2)}) rotate(${(9.5 * s).toFixed(2)} 175 136)`);
+        }
+
+        p.squashV += (-190 * p.squash - 11 * p.squashV) * dt;
+        p.squash = clamp(p.squash + p.squashV * dt, -0.22, 0.4);
+        wobbles.forEach((w, id) => {
+          w.vx += (-120 * w.x - 9 * w.vx) * dt; w.vy += (-120 * w.y - 9 * w.vy) * dt; w.vr += (-120 * w.r - 9 * w.vr) * dt;
+          w.x += w.vx * dt; w.y += w.vy * dt; w.r += w.vr * dt;
+          const el = colliders.get(id);
+          if (el) {
+            const moving = Math.abs(w.x) + Math.abs(w.y) + Math.abs(w.r) > 0.02;
+            el.style.transform = moving ? `translate(${w.x.toFixed(2)}px, ${w.y.toFixed(2)}px) rotate(${w.r.toFixed(3)}deg)` : "";
+          }
+        });
+
+        let sx = 1 + p.squash, sy = 1 - p.squash, stretchRot = 0;
+        if (p.mode === "held") {
+          const dx = p.targetX - p.x, dy = p.targetY - p.y, lag = Math.hypot(dx, dy), s = clamp(lag / 900, 0, 0.1);
+          if (lag > 2) { stretchRot = Math.atan2(dy, dx); sx *= 1 + s; sy *= 1 - s * 0.55; }
+        }
+        sphereEl.style.transform = `translate(${(p.x - p.r).toFixed(2)}px, ${(p.y - p.r).toFixed(2)}px) rotate(${stretchRot.toFixed(3)}rad) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${(-stretchRot).toFixed(3)}rad)`;
+        skinEl.style.transform = `rotate(${p.rot.toFixed(3)}rad)`;
+        const heightAbove = clamp(floorY - p.y, 0, 620), near = 1 - heightAbove / 620;
+        sphereEl.style.filter = `drop-shadow(0 ${(3 + heightAbove * 0.045).toFixed(1)}px ${(10 + heightAbove * 0.09).toFixed(1)}px rgba(33,31,30,${(0.14 + near * 0.26).toFixed(3)}))`;
+      }
+      requestAnimationFrame(step);
+
+      // 3. Interactive Charts
+      const MEM_DATA = {
+        kv: {
+          max: 10000,
+          items: [
+            { label: "fp32 kv cache", val: 9216, text: "9,216 KB", color: "#211F1E", note: "Baseline 32-bit float KV cache on Gemma-3 270M." },
+            { label: "int8 q8 kv cache (3.6x smaller)", val: 2592, text: "2,592 KB", color: "#293FCE", note: "Quantized 8-bit KV cache cuts attention memory 3.6x with 0.99691 cosine parity." },
+          ],
+        },
+        weights: {
+          max: 300,
+          items: [
+            { label: "Gemma-3 270M Q8_0", val: 278.0, text: "278.0 MB", color: "#8B8074", note: "8-bit quantized GGUF weights (87.2% of llama.cpp Q8_0 speed with live ABFT)." },
+            { label: "Gemma-3 270M Q4_K_M", val: 241.4, text: "241.4 MB", color: "#211F1E", note: "Standard mixed 4/5/6-bit GGUF; 90 of 236 tensors fall back to larger types." },
+            { label: "Gemma-3 270M .elp4 P4_3", val: 211.5, text: "211.5 MB", color: "#293FCE", note: "Uniform block-32 3-plane base-4 packing: 30 MB smaller than Q4_K_M." },
+          ],
+        },
+      };
+
+      function renderBarChart(containerEl, readoutEl, items, maxVal) {
+        containerEl.innerHTML = "";
+        items.forEach((it, idx) => {
+          const row = document.createElement("div");
+          row.className = "bar-item" + (idx === 0 ? " selected" : "");
+          row.innerHTML = `
+            <div class="bar-label">${it.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="background:${it.color};"></div></div>
+            <div class="bar-val">${it.text}</div>
+          `;
+          const selectRow = () => {
+            containerEl.querySelectorAll(".bar-item").forEach((r) => r.classList.remove("selected"));
+            row.classList.add("selected");
+            readoutEl.textContent = it.note;
+          };
+          row.addEventListener("mouseenter", selectRow);
+          row.addEventListener("click", selectRow);
+          containerEl.appendChild(row);
+          requestAnimationFrame(() => {
+            row.querySelector(".bar-fill").style.width = `${clamp((it.val / maxVal) * 100, 3, 100).toFixed(1)}%`;
+          });
+        });
+        if (items[0]) readoutEl.textContent = items[0].note;
+      }
+
+      const memBars = document.getElementById("memBars");
+      const memReadout = document.getElementById("memReadout");
+      document.querySelectorAll("[data-mem-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-mem-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const d = MEM_DATA[btn.getAttribute("data-mem-tab")];
+          renderBarChart(memBars, memReadout, d.items, d.max);
+        });
+      });
+      renderBarChart(memBars, memReadout, MEM_DATA.kv.items, MEM_DATA.kv.max);
+
+      const DECODE_ITEMS = [
+        { key: "llama", label: "llama.cpp Q8_0 (C++ ref)", val: 47.64, text: "47.64 +- 2.61 tok/s", color: "#211F1E", note: "C++ llama.cpp Haswell reference (build 12651, -t 4 -p 16 -n 64 -r 5)." },
+        { key: "abft_fp32", label: "electron Q8_0 + ABFT (fp32 kv)", val: 41.52, text: "41.52 +- 3.82 tok/s", color: "#293FCE", note: "p50: 42.37 tok/s | cosine: 0.99919 | 87.2% of C++ Q8_0 speed while checking every row." },
+        { key: "raw_fp32", label: "electron Q8_0 raw (fp32 kv)", val: 39.97, text: "39.97 +- 8.23 tok/s", color: "#293FCE", note: "p50: 44.58 tok/s | cosine: 0.99919 | raw W8A8 integer decode without live ABFT." },
+        { key: "abft_q8", label: "electron Q8_0 + ABFT (q8 kv)", val: 35.50, text: "35.50 +- 2.54 tok/s", color: "#293FCE", note: "p50: 35.03 tok/s | cosine: 0.99691 | 3.6x smaller KV cache with live ABFT." },
+        { key: "elp4", label: "electron .elp4 P4_3 + ABFT (q8 kv)", val: 18.24, text: "18.24 +- 0.99 tok/s", color: "#8B8074", note: "p50: 18.65 tok/s | cosine: 0.94048 | 211.5 MB uniform block-32 weight file." },
+      ];
+      const decodeBars = document.getElementById("decodeBars");
+      const decodeReadout = document.getElementById("decodeReadout");
+      document.querySelectorAll("[data-dec-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-dec-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const tab = btn.getAttribute("data-dec-tab");
+          const filtered = tab === "all" ? DECODE_ITEMS : DECODE_ITEMS.filter((x) => x.key !== "llama");
+          renderBarChart(decodeBars, decodeReadout, filtered, 52);
+        });
+      });
+      renderBarChart(decodeBars, decodeReadout, DECODE_ITEMS, 52);
+
+      const SUITE_ROWS = [
+        { model: "gemma-3 270m Q8_0", size: "278.0 MB", pp512: 61.13, tg128: 29.37, ppl: 50.84 },
+        { model: "gemma-3 270m P4_3 .elp4", size: "211.5 MB", pp512: 34.30, tg128: 15.52, ppl: null },
+        { model: "qwen2.5 0.5b Q8_0", size: "644.4 MB", pp512: 27.26, tg128: 16.65, ppl: 14.58 },
+        { model: "gemma-3 270m Q4_K_M", size: "241.4 MB", pp512: 26.60, tg128: 16.81, ppl: 51.25 },
+        { model: "gemma-3 1b Q8_0", size: "1,019.8 MB", pp512: 23.52, tg128: 9.98, ppl: 28.45 },
+        { model: "bitnet 2b I2_S", size: "1,132.8 MB", pp512: 20.92, tg128: 11.55, ppl: 12.89 },
+        { model: "qwen2.5 1.5b Q8_0", size: "1,806.8 MB", pp512: 14.66, tg128: 7.09, ppl: null },
+        { model: "gemma-3 1b Q4_K_M", size: "768.7 MB", pp512: 10.24, tg128: 6.01, ppl: 27.98 },
+      ];
+      const suiteBars = document.getElementById("suiteBars");
+      const suiteReadout = document.getElementById("suiteReadout");
+      function updateSuite(metric) {
+        let rows = SUITE_ROWS;
+        let maxVal = 65;
+        let color = "#293FCE";
+        if (metric === "tg128") { maxVal = 32; color = "#211F1E"; }
+        if (metric === "ppl") {
+          rows = SUITE_ROWS.filter((r) => r.ppl !== null).sort((a, b) => a.ppl - b.ppl);
+          maxVal = 56;
+          color = "#8B8074";
+        }
+        const items = rows.map((r) => ({
+          label: `${r.model} (${r.size})`,
+          val: r[metric],
+          text: metric === "ppl" ? `${r.ppl.toFixed(2)} PPL` : `${r[metric].toFixed(2)} tok/s`,
+          color,
+          note: `${r.model} | size ${r.size} | pp512 ${r.pp512} tok/s | tg128 ${r.tg128} tok/s | wikitext-2 ppl ${r.ppl ?? "n/a"}`,
+        }));
+        renderBarChart(suiteBars, suiteReadout, items, maxVal);
+      }
+      document.querySelectorAll("[data-suite-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-suite-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          updateSuite(btn.getAttribute("data-suite-tab"));
+        });
+      });
+      updateSuite("pp512");
+
+      // 4. ABFT slab physical jolt + recovery
+      const abftSlab = document.getElementById("abftSlab");
+      const abftMsg = document.getElementById("abftMsg");
+      const abftBadge = document.getElementById("abftBadge");
+      const abftDetail = document.getElementById("abftDetail");
+      let faults = 0;
+      document.getElementById("injectFaultBtn").addEventListener("click", () => {
+        faults += 1;
+        abftSlab.style.transform = `translateY(-4px) rotate(${faults % 2 === 0 ? 1.2 : -1.2}deg)`;
+        abftSlab.style.borderColor = "var(--blue)";
+        abftBadge.textContent = "recomputing";
+        abftMsg.textContent = `fault #${faults}: blk.7.ffn_down scale bit-flip caught by i64 guard`;
+        setTimeout(() => {
+          abftSlab.style.transform = "";
+          abftBadge.textContent = "healed";
+          abftMsg.textContent = `fault #${faults}: row recomputed cleanly, drift 0.00e+00`;
+          abftDetail.textContent = `${faults} of ${faults} live faults healed`;
+        }, 280);
+      });
+
+      // 5. Copy quickstart
+      const copyState = document.getElementById("copyState");
+      document.getElementById("copyCliBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById("cliSnippet").textContent);
+          copyState.textContent = "copied";
+        } catch (_) {
+          copyState.textContent = "ready";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
