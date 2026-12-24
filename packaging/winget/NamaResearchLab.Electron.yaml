@@ -1,5 +1,5 @@
 ﻿PackageIdentifier: NamaResearchLab.Electron
-PackageVersion: 0.1.1
+PackageVersion: 0.1.2
 PackageLocale: en-US
 Publisher: Nama Research Lab
 PublisherUrl: https://github.com/Nama-ResearchLab
@@ -11,8 +11,8 @@ ShortDescription: Pure Rust CPU inference engine with self-healing ABFT and memo
 Installers:
   - Architecture: x64
     InstallerType: nullsoft
-    InstallerUrl: https://github.com/Nama-ResearchLab/electron/releases/download/v0.1.1/electron-v0.1.1-windows-x86_64-setup.exe
-    InstallerSha256: 1c952678157342b2ce4754899cbd94a08e2793f9c807c27107fa2561efed5769
+    InstallerUrl: https://github.com/Nama-ResearchLab/electron/releases/download/v0.1.2/electron-v0.1.2-windows-x86_64-setup.exe
+    InstallerSha256: B54E484F47D7B21889F4C9DCBEC3E00C90E10115154C62726F9E4E78A2D8DD08
     Scope: user
 ManifestType: singleton
 ManifestVersion: 1.6.0

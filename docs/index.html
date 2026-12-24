@@ -1791,7 +1791,7 @@
       const OS_INSTALLS = {
         windows: {
           note: "NSIS setup.exe + PATH + scheduled update listener",
-          code: `# PowerShell one-liner (add -Watch to register auto-update task)\nirm https://nama-researchlab.github.io/electron/install.ps1 | iex\n\n# Or Scoop package manager\nscoop install https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/scoop/electron.json\n\n# Or download electron-v0.1.1-windows-x86_64-setup.exe from GitHub Releases`
+          code: `# PowerShell one-liner (add -Watch to register auto-update task)\nirm https://nama-researchlab.github.io/electron/install.ps1 | iex\n\n# Or Scoop package manager\nscoop install https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/scoop/electron.json\n\n# Or download electron-v0.1.2-windows-x86_64-setup.exe from GitHub Releases`
         },
         macos: {
           note: "Universal Apple Silicon + Intel (.pkg / .tar.gz / Homebrew)",
@@ -1799,7 +1799,7 @@
         },
         linux: {
           note: "x86_64 + aarch64 (.deb / .tar.gz / systemd user timer)",
-          code: `# Universal installer (pass --watch for systemd --user updater)\ncurl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh -s -- --watch\n\n# Or Debian/Ubuntu .deb package\nsudo dpkg -i electron_0.1.1_amd64.deb`
+          code: `# Universal installer (pass --watch for systemd --user updater)\ncurl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh -s -- --watch\n\n# Or Debian/Ubuntu .deb package\nsudo dpkg -i electron_0.1.2_amd64.deb`
         },
         listener: {
           note: "Zero extra dependencies, verifies SHA-256 against GitHub releases",

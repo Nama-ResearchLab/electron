@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-v0.1.1-293FCE?style=flat-square&labelColor=211F1E" alt="v0.1.1" />
+  <img src="https://img.shields.io/badge/release-v0.1.2-293FCE?style=flat-square&labelColor=211F1E" alt="v0.1.2" />
   <img src="https://img.shields.io/badge/rust-pure%20rust-293FCE?style=flat-square&labelColor=211F1E" alt="pure rust" />
   <img src="https://img.shields.io/badge/runtime-cpu%20only-293FCE?style=flat-square&labelColor=211F1E" alt="cpu only" />
   <img src="https://img.shields.io/badge/network-fully%20offline-293FCE?style=flat-square&labelColor=211F1E" alt="fully offline" />
@@ -304,7 +304,7 @@ Streaming over SSE, or plain JSON. Point your existing client at your own machin
 
 ## get started & install
 
-### download packs & package managers (`v0.1.1`)
+### download packs & package managers (`v0.1.2`)
 
 <div align="center">
 <table>
@@ -329,7 +329,7 @@ Streaming over SSE, or plain JSON. Point your existing client at your own machin
     <tr>
       <td align="left"><strong>Linux (x86_64 &amp; aarch64)</strong></td>
       <td align="left"><a href="https://github.com/Nama-ResearchLab/electron/releases/latest"><code>.deb</code> &amp; <code>.tar.gz</code></a></td>
-      <td align="left"><code>curl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh</code><br /><code>sudo dpkg -i electron_0.1.1_amd64.deb</code></td>
+      <td align="left"><code>curl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh</code><br /><code>sudo dpkg -i electron_0.1.2_amd64.deb</code></td>
     </tr>
   </tbody>
 </table>

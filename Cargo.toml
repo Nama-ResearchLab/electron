@@ -1,6 +1,6 @@
 [package]
 name = "electron"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 default-run = "electron"
 description = "electron: pure-rust cpu inference engine with self-healing ABFT and memory-budget guard"

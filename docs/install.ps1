@@ -23,7 +23,7 @@ if ($Version -eq "latest") {
         $Rel = Invoke-RestMethod -Headers @{ "User-Agent" = "electron-installer" } -Uri "https://api.github.com/repos/$Repo/releases/latest"
         $Version = $Rel.tag_name
     } catch {
-        $Version = "v0.1.1"
+        $Version = "v0.1.2"
     }
 }
 

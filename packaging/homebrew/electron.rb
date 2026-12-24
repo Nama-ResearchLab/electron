@@ -1,7 +1,7 @@
 class Electron < Formula
   desc "Pure Rust CPU inference engine with self-healing ABFT and memory budget guards"
   homepage "https://nama-researchlab.github.io/electron/"
-  url "https://github.com/Nama-ResearchLab/electron/archive/refs/tags/v0.1.1.tar.gz"
+  url "https://github.com/Nama-ResearchLab/electron/archive/refs/tags/v0.1.2.tar.gz"
   license "Apache-2.0"
   head "https://github.com/Nama-ResearchLab/electron.git", branch: "main"
 

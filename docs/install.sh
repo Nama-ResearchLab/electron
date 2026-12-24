@@ -31,7 +31,7 @@ mkdir -p "$INSTALL_DIR"
 
 if [ "$VERSION" = "latest" ] && command -v curl >/dev/null 2>&1; then
   VERSION="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
-  [ -n "$VERSION" ] || VERSION="v0.1.1"
+  [ -n "$VERSION" ] || VERSION="v0.1.2"
 fi
 
 INSTALLED=0

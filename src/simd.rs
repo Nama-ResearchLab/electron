@@ -2195,6 +2195,7 @@ mod tests {
         }
     }
 
+    #[cfg(target_arch = "x86_64")]
     #[test]
     fn simd_dot_p4_3_bit_exact_against_scalar() {
         // Test 5 rows x 2 blocks (64 cols) so BOTH 4-row unroll AND remainder row are verified!
@@ -2282,6 +2283,7 @@ mod tests {
         assert!((a - b).abs() < 1e-4, "i8_f32 mismatch scalar={} avx2={}", a, b);
     }
 
+    #[cfg(target_arch = "x86_64")]
     #[test]
     fn simd_matmat_q8_tile_matches_gemmrg() {
         let rows = 9usize;
@@ -2333,6 +2335,7 @@ mod tests {
         }
     }
 
+    #[cfg(target_arch = "x86_64")]
     #[test]
     fn simd_q5_0_q4_k_q6_k_avx2_match_scalar() {
         let rows = 5usize;
