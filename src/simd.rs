@@ -2152,23 +2152,24 @@ pub unsafe fn matvec_q6_k_w8a8_avx2(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_arch = "x86_64")]
     use crate::f16::f16_lut;
 
     #[test]
     fn simd_dot_q8_q8_bit_exact_including_i8_min() {
-        assert!(has_avx2_fma(), "Expected AVX2+FMA on host CPU");
+        let avx2 = has_avx2_fma();
         let mut w = [0i8; 32];
         let mut x = [0i8; 32];
         for i in 0..32 {
             w[i] = if i % 4 == 0 { -128 } else { ((i as i32 * 37) % 255 - 127) as i8 };
             x[i] = (((i as i32 * 53) % 255) - 127) as i8;
         }
-        assert_eq!(dot_i8_block32_scalar(&w, &x), dot_i8_block32(w.as_ptr(), x.as_ptr(), true));
+        assert_eq!(dot_i8_block32_scalar(&w, &x), dot_i8_block32(w.as_ptr(), x.as_ptr(), avx2));
         let w_max = [-128i8; 32];
         let x_pos = [127i8; 32];
         let x_neg = [-127i8; 32];
-        assert_eq!(dot_i8_block32_scalar(&w_max, &x_pos), dot_i8_block32(w_max.as_ptr(), x_pos.as_ptr(), true));
-        assert_eq!(dot_i8_block32_scalar(&w_max, &x_neg), dot_i8_block32(w_max.as_ptr(), x_neg.as_ptr(), true));
+        assert_eq!(dot_i8_block32_scalar(&w_max, &x_pos), dot_i8_block32(w_max.as_ptr(), x_pos.as_ptr(), avx2));
+        assert_eq!(dot_i8_block32_scalar(&w_max, &x_neg), dot_i8_block32(w_max.as_ptr(), x_neg.as_ptr(), avx2));
     }
 
     #[test]
