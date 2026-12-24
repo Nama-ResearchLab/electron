@@ -169,6 +169,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.resolve-tag.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "electron $TAG" --generate-notes
-          gh release upload "$TAG" artifacts/* --clobber
+          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "electron $TAG" --generate-notes
+          gh release upload "$TAG" artifacts/* --repo "$REPO" --clobber
