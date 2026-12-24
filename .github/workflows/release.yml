@@ -1,0 +1,174 @@
+name: Release Packs
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach assets for (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  resolve-tag:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.get.outputs.tag }}
+      version: ${{ steps.get.outputs.version }}
+    steps:
+      - id: get
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: resolve-tag
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run release unit tests
+        run: cargo test --release
+      - name: Build release binaries
+        run: cargo build --release --bins
+      - name: Package Windows ZIP pack
+        shell: pwsh
+        run: |
+          $tag = "${{ needs.resolve-tag.outputs.tag }}"
+          $stage = "dist/electron-$tag-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target/release/electron.exe, target/release/electron-serve.exe, target/release/electron-bench.exe, LICENSE, README.md -Destination $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist/electron-$tag-windows-x86_64.zip" -Force
+      - name: Install NSIS & build setup.exe
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          & $makensis /DVERSION=${{ needs.resolve-tag.outputs.version }} /DDIST_DIR=..\..\target\release packaging\nsis\electron.nsi
+          Move-Item packaging\nsis\electron-v${{ needs.resolve-tag.outputs.version }}-windows-x86_64-setup.exe dist\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-pack
+          path: |
+            dist/*.zip
+            dist/*.exe
+
+  build-macos:
+    needs: resolve-tag
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Test host target
+        run: cargo test --release
+      - name: Build universal (arm64 + x86_64) binaries
+        run: |
+          cargo build --release --bins --target aarch64-apple-darwin
+          cargo build --release --bins --target x86_64-apple-darwin
+          TAG="${{ needs.resolve-tag.outputs.tag }}"
+          VER="${{ needs.resolve-tag.outputs.version }}"
+          STAGE="dist/electron-${TAG}-macos-universal"
+          mkdir -p "$STAGE" dist/pkg_root/usr/local/bin
+          for bin in electron electron-serve electron-bench; do
+            lipo -create \
+              "target/aarch64-apple-darwin/release/$bin" \
+              "target/x86_64-apple-darwin/release/$bin" \
+              -output "$STAGE/$bin"
+            chmod +x "$STAGE/$bin"
+            cp "$STAGE/$bin" "dist/pkg_root/usr/local/bin/$bin"
+          done
+          cp LICENSE README.md "$STAGE/"
+          tar -C dist -czf "dist/electron-${TAG}-macos-universal.tar.gz" "electron-${TAG}-macos-universal"
+          pkgbuild --root dist/pkg_root \
+            --identifier com.namaresearchlab.electron \
+            --version "$VER" \
+            "dist/electron-${TAG}-macos-universal.pkg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-pack
+          path: |
+            dist/*.tar.gz
+            dist/*.pkg
+
+  build-linux:
+    needs: resolve-tag
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - rust_target: x86_64-unknown-linux-gnu
+            arch_name: x86_64
+            deb_arch: amd64
+          - rust_target: aarch64-unknown-linux-gnu
+            arch_name: aarch64
+            deb_arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-tag.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - name: Install cross-linker for aarch64
+        if: matrix.arch_name == 'aarch64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+      - name: Test host target
+        if: matrix.arch_name == 'x86_64'
+        run: cargo test --release
+      - name: Build & package tar.gz + deb
+        run: |
+          cargo build --release --bins --target ${{ matrix.rust_target }}
+          TAG="${{ needs.resolve-tag.outputs.tag }}"
+          VER="${{ needs.resolve-tag.outputs.version }}"
+          BIN_DIR="target/${{ matrix.rust_target }}/release"
+          STAGE="dist/electron-${TAG}-linux-${{ matrix.arch_name }}"
+          mkdir -p "$STAGE"
+          cp "$BIN_DIR/electron" "$BIN_DIR/electron-serve" "$BIN_DIR/electron-bench" LICENSE README.md "$STAGE/"
+          tar -C dist -czf "dist/electron-${TAG}-linux-${{ matrix.arch_name }}.tar.gz" "electron-${TAG}-linux-${{ matrix.arch_name }}"
+          bash packaging/linux/build-deb.sh "$VER" "${{ matrix.deb_arch }}" "$BIN_DIR" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch_name }}-pack
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+
+  publish-release:
+    needs: [resolve-tag, build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-tag.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "electron $TAG" --generate-notes
+          gh release upload "$TAG" artifacts/* --clobber

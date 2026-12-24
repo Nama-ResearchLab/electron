@@ -20,3 +20,4 @@ pub mod pool;
 pub mod qwen2;
 pub mod simd;
 pub mod trit5;
+pub mod updater;

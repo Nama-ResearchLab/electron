@@ -1,0 +1,27 @@
+﻿{
+  "version": "0.1.1",
+  "description": "Pure Rust CPU inference engine with self-healing ABFT and memory budget guards.",
+  "homepage": "https://nama-researchlab.github.io/electron/",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Nama-ResearchLab/electron/releases/download/v0.1.1/electron-v0.1.1-windows-x86_64.zip",
+      "hash": "5668472d26124338cf59b6bc4ded75e2442e414f597d42cd9449207c084c808e"
+    }
+  },
+  "bin": [
+    "electron.exe",
+    "electron-serve.exe",
+    "electron-bench.exe"
+  ],
+  "checkver": {
+    "github": "https://github.com/Nama-ResearchLab/electron"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/Nama-ResearchLab/electron/releases/download/v$version/electron-v$version-windows-x86_64.zip"
+      }
+    }
+  }
+}

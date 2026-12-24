@@ -384,14 +384,17 @@ fn run_bench() {
 
 fn print_usage() {
     eprintln!(
-        "usage: electron --model <model.gguf|elp4> [--prompt <text>] [--tokens 64] [--threads 4] [--kv q8|fp32] [--no-abft]
-\
+        "usage: electron --model <model.gguf|elp4> [--prompt <text>] [--tokens 64] [--threads 4] [--kv q8|fp32] [--no-abft]\n\
+                electron update [--check] [--watch --interval 3600 --apply] [--git]\n\
                 electron --mode bench  (requires ELECTRON_Q8_GGUF and ELECTRON_ELP4)"
     );
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(|s| s.as_str()) == Some("update") {
+        std::process::exit(electron::updater::run_update_cli(&args[2..]));
+    }
     if args.len() <= 1 || args.iter().any(|a| a == "-h" || a == "--help") {
         print_usage();
         if args.len() <= 1 {

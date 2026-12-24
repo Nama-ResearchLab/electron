@@ -1107,13 +1107,25 @@
       </div>
 
       <div id="get-started">
-        <pre><code id="cliSnippet">git clone https://github.com/Nama-ResearchLab/electron.git
-cd electron
-cargo test --release
-cargo run --release --bin electron-serve -- /path/to/model.gguf 4737 --threads 4 --kv q8 --abft</code></pre>
-        <div style="margin-top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <button id="copyCliBtn" type="button" class="clay-press btn-clay-outline" style="height:42px;padding:0 18px;font-size:14px;">copy quickstart</button>
-          <span id="copyState" class="font-meta"></span>
+        <div class="chart-slab" style="margin-bottom:24px;">
+          <div class="chart-head">
+            <h3 class="chart-title">installers, download packs &amp; update listener</h3>
+            <div class="tab-row">
+              <button type="button" class="clay-press tab-btn active" data-os-tab="windows">windows</button>
+              <button type="button" class="clay-press tab-btn" data-os-tab="macos">macos</button>
+              <button type="button" class="clay-press tab-btn" data-os-tab="linux">linux</button>
+              <button type="button" class="clay-press tab-btn" data-os-tab="listener">update listener</button>
+            </div>
+          </div>
+          <pre style="margin-bottom:14px;"><code id="osInstallCode"></code></pre>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button id="copyCliBtn" type="button" class="clay-press btn-clay-outline" style="height:40px;padding:0 16px;font-size:13px;">copy command</button>
+              <a class="clay-press btn-clay-blue" style="height:40px;padding:0 16px;font-size:13px;" href="https://github.com/Nama-ResearchLab/electron/releases/latest">download release packs</a>
+              <span id="copyState" class="font-meta"></span>
+            </div>
+            <span id="osInstallNote" class="font-meta" style="letter-spacing:0.1em;"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -1775,11 +1787,46 @@ cargo run --release --bin electron-serve -- /path/to/model.gguf 4737 --threads 4
         }, 280);
       });
 
-      // 5. Copy quickstart
+      // 5. OS Install Packs & Copy Quickstart
+      const OS_INSTALLS = {
+        windows: {
+          note: "NSIS setup.exe + PATH + scheduled update listener",
+          code: `# PowerShell one-liner (add -Watch to register auto-update task)\nirm https://nama-researchlab.github.io/electron/install.ps1 | iex\n\n# Or Scoop package manager\nscoop install https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/scoop/electron.json\n\n# Or download electron-v0.1.1-windows-x86_64-setup.exe from GitHub Releases`
+        },
+        macos: {
+          note: "Universal Apple Silicon + Intel (.pkg / .tar.gz / Homebrew)",
+          code: `# Universal installer (pass --watch to enable LaunchAgent updater)\ncurl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh -s -- --watch\n\n# Or Homebrew formula\nbrew install --formula https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/homebrew/electron.rb`
+        },
+        linux: {
+          note: "x86_64 + aarch64 (.deb / .tar.gz / systemd user timer)",
+          code: `# Universal installer (pass --watch for systemd --user updater)\ncurl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh -s -- --watch\n\n# Or Debian/Ubuntu .deb package\nsudo dpkg -i electron_0.1.1_amd64.deb`
+        },
+        listener: {
+          note: "Zero extra dependencies, verifies SHA-256 against GitHub releases",
+          code: `# Check once against Nama-ResearchLab/electron\nelectron update --check\n\n# Download, verify SHA-256, and update binaries in place\nelectron update\n\n# Background listener polling GitHub releases every hour\nelectron update --watch --apply --interval 3600`
+        }
+      };
+      const osCode = document.getElementById("osInstallCode");
+      const osNote = document.getElementById("osInstallNote");
       const copyState = document.getElementById("copyState");
+      function setOsTab(k) {
+        const entry = OS_INSTALLS[k] || OS_INSTALLS.windows;
+        osCode.textContent = entry.code;
+        osNote.textContent = entry.note;
+        copyState.textContent = "";
+      }
+      document.querySelectorAll("[data-os-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-os-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          setOsTab(btn.getAttribute("data-os-tab"));
+        });
+      });
+      setOsTab("windows");
+
       document.getElementById("copyCliBtn").addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(document.getElementById("cliSnippet").textContent);
+          await navigator.clipboard.writeText(osCode.textContent);
           copyState.textContent = "copied";
         } catch (_) {
           copyState.textContent = "ready";

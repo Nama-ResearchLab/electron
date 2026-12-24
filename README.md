@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-v0.1.0-293FCE?style=flat-square&labelColor=211F1E" alt="v0.1.0" />
+  <img src="https://img.shields.io/badge/release-v0.1.1-293FCE?style=flat-square&labelColor=211F1E" alt="v0.1.1" />
   <img src="https://img.shields.io/badge/rust-pure%20rust-293FCE?style=flat-square&labelColor=211F1E" alt="pure rust" />
   <img src="https://img.shields.io/badge/runtime-cpu%20only-293FCE?style=flat-square&labelColor=211F1E" alt="cpu only" />
   <img src="https://img.shields.io/badge/network-fully%20offline-293FCE?style=flat-square&labelColor=211F1E" alt="fully offline" />
@@ -302,7 +302,60 @@ Streaming over SSE, or plain JSON. Point your existing client at your own machin
 
 ---
 
-## get started
+## get started & install
+
+### download packs & package managers (`v0.1.1`)
+
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="left">platform</th>
+      <th align="left">package / installer</th>
+      <th align="left">manager / one-liner</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left"><strong>Windows (x86_64)</strong></td>
+      <td align="left"><a href="https://github.com/Nama-ResearchLab/electron/releases/latest">NSIS Setup (<code>-setup.exe</code>) &amp; <code>.zip</code></a></td>
+      <td align="left"><code>irm https://nama-researchlab.github.io/electron/install.ps1 | iex</code><br /><code>scoop install https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/scoop/electron.json</code></td>
+    </tr>
+    <tr>
+      <td align="left"><strong>macOS (Apple Silicon &amp; Intel)</strong></td>
+      <td align="left"><a href="https://github.com/Nama-ResearchLab/electron/releases/latest">Universal <code>.pkg</code> &amp; <code>.tar.gz</code></a></td>
+      <td align="left"><code>curl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh</code><br /><code>brew install --formula https://raw.githubusercontent.com/Nama-ResearchLab/electron/main/packaging/homebrew/electron.rb</code></td>
+    </tr>
+    <tr>
+      <td align="left"><strong>Linux (x86_64 &amp; aarch64)</strong></td>
+      <td align="left"><a href="https://github.com/Nama-ResearchLab/electron/releases/latest"><code>.deb</code> &amp; <code>.tar.gz</code></a></td>
+      <td align="left"><code>curl -fsSL https://nama-researchlab.github.io/electron/install.sh | sh</code><br /><code>sudo dpkg -i electron_0.1.1_amd64.deb</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+### automatic update & git listener
+
+**electron** includes a built-in, zero-extra-dependency updater that checks `Nama-ResearchLab/electron` for new releases or commits and pulls updates cleanly:
+
+```bash
+# check once for a newer GitHub release
+electron update --check
+
+# download, SHA-256 verify, and swap binaries in place
+electron update
+
+# run as a persistent background update listener (polls every hour and auto-applies)
+electron update --watch --apply --interval 3600
+
+# or track git commits directly inside a cloned repo
+electron update --git --watch --apply --interval 1800
+```
+
+Passing `--watch` to `install.sh` (registers macOS `launchd` or Linux `systemd --user`) or `-Watch` to `install.ps1` (or ticking the listener option in the Windows NSIS installer) starts this listener automatically at login.
+
+### build from source
 
 You need Rust, and a model file. Gemma-3 270M `Q8_0` is the kindest first run.
 
