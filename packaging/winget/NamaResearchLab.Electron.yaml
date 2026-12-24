@@ -12,7 +12,7 @@ Installers:
   - Architecture: x64
     InstallerType: nullsoft
     InstallerUrl: https://github.com/Nama-ResearchLab/electron/releases/download/v0.1.2/electron-v0.1.2-windows-x86_64-setup.exe
-    InstallerSha256: B54E484F47D7B21889F4C9DCBEC3E00C90E10115154C62726F9E4E78A2D8DD08
+    InstallerSha256: 76106DBC5DC38E5E91D2AD3A339B2740B29F44225EF2B5A6A5E5D7224BEF6783
     Scope: user
 ManifestType: singleton
 ManifestVersion: 1.6.0

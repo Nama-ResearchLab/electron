@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/Nama-ResearchLab/electron/releases/download/v0.1.2/electron-v0.1.2-windows-x86_64.zip",
-      "hash": "59ae5d1083ebe3379528bc61c3235bdc6ea41911db49bfdf9fb3b7d5573eac6a"
+      "hash": "1ab5a99ce1cf68498672cf14236778d5554247e4929ba46105cbfa824660fd16"
     }
   },
   "bin": [
